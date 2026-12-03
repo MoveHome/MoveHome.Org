@@ -217,6 +217,16 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Editorial Quote Section */}
+        <section className="w-full p-8 rounded-2xl border border-[var(--border)] bg-[var(--tint-lightest)] mb-16 text-center shadow-sm">
+          <blockquote className="italic text-lg md:text-xl font-serif text-[var(--text)] max-w-2xl mx-auto leading-relaxed">
+            &ldquo;I skate to where the puck is going to be, not where it has been.&rdquo;
+          </blockquote>
+          <p className="mt-3 text-xs font-mono font-semibold uppercase tracking-widest text-[var(--accent-hover)]">
+            — Wayne Gretzky
+          </p>
+        </section>
+
       </main>
 
       {/* Footer */}
