@@ -4,62 +4,242 @@
     "topic": "How MoveHome Works",
     "keywords": ["how movehome works", "what is movehome", "portal overview", "how it works", "about movehome"],
     "question": "How does MoveHome.org work?",
-    "answer": "MoveHome.org is a non-profit property portal connecting renters and buyers directly with verified estate agents. You can search listings, book viewings, and contact agents with zero fees and no hidden markups."
+    "answer": "MoveHome.org is a non-profit property portal connecting renters and buyers directly with verified estate agents. You can search listings, book viewings, and contact agents with zero fees and no hidden markups.",
+    "translations": {
+      "th": {
+        "topic": "MoveHome ทำงานอย่างไร",
+        "keywords": ["movehome", "ทำงานอย่างไร", "คืออะไร", "พอร์ทัล", "เกี่ยวกับ"],
+        "question": "MoveHome.org ทำงานอย่างไร?",
+        "answer": "MoveHome.org เป็นพอร์ทัลอสังหาริมทรัพย์แบบไม่แสวงหาผลกำไร ที่เชื่อมโยงผู้เช่าและผู้ซื้อโดยตรงกับตัวแทนอสังหาริมทรัพย์ที่ผ่านการตรวจสอบแล้ว คุณสามารถค้นหารายการ จองการเข้าชม และติดต่อตัวแทนได้โดยไม่มีค่าธรรมเนียม"
+      },
+      "ja": {
+        "topic": "MoveHomeの仕組み",
+        "keywords": ["movehome", "仕組み", "とは", "使い方", "概要"],
+        "question": "MoveHome.orgはどのように機能しますか？",
+        "answer": "MoveHome.orgは、借り手や買い手を認証済みの不動産代理店と直接接続する非営利不動産ポータルです。手数料なしで物件検索、内見予約、代理店への連絡が可能です。"
+      },
+      "ms": {
+        "topic": "Bagaimana MoveHome Berfungsi",
+        "keywords": ["movehome", "bagaimana", "berfungsi", "apa itu", "gambaran"],
+        "question": "Bagaimanakah MoveHome.org berfungsi?",
+        "answer": "MoveHome.org ialah portal hartanah bukan untung yang menghubungkan penyewa dan pembeli secara terus dengan ejen hartanah disahkan tanpa sebarang fi."
+      }
+    }
   },
   {
     "id": "searching-verified-homes",
     "topic": "Searching Verified Homes",
     "keywords": ["search homes", "verified properties", "listings", "find property", "browse homes"],
     "question": "How do I search for verified homes?",
-    "answer": "Use our property search to filter by location, price, bedrooms, and property type. Every listing on MoveHome.org is verified directly from registered estate agencies to ensure accuracy and real-time availability."
+    "answer": "Use our property search to filter by location, price, bedrooms, and property type. Every listing on MoveHome.org is verified directly from registered estate agencies to ensure accuracy and real-time availability.",
+    "translations": {
+      "th": {
+        "topic": "ค้นหาบ้านที่ได้รับการตรวจสอบ",
+        "keywords": ["ค้นหาบ้าน", "ค้นหา", "บ้าน", "อสังหาริมทรัพย์", "รายการ"],
+        "question": "ฉันจะค้นหาบ้านที่ได้รับการตรวจสอบได้อย่างไร?",
+        "answer": "ใช้ระบบค้นหาอสังหาริมทรัพย์ของเราเพื่อกรองตามทำเล ราคา ห้องนอน และประเภทอสังหาริมทรัพย์ ทุกรายการบน MoveHome.org ได้รับการตรวจสอบโดยตรงจากเอเจนซี่อสังหาริมทรัพย์ที่ลงทะเบียน"
+      },
+      "ja": {
+        "topic": "認証済み物件の検索",
+        "keywords": ["物件を探したい", "物件", "検索", "探したい", "認証済み"],
+        "question": "認証済み物件を検索するにはどうすればよいですか？",
+        "answer": "物件検索を使用して、場所、価格、間取り、物件種別で絞り込むことができます。MoveHome.orgのすべての掲載物件は登録済みの不動産代理店から直接確認されています。"
+      },
+      "ms": {
+        "topic": "Carian Rumah Disahkan",
+        "keywords": ["carian rumah", "cari rumah", "hartanah", "senarai"],
+        "question": "Bagaimanakah saya mencari rumah yang disahkan?",
+        "answer": "Gunakan carian hartanah kami untuk menapis mengikut lokasi, harga, bilik tidur, dan jenis hartanah. Setiap penyenaraian di MoveHome.org disahkan terus daripada agensi hartanah berdaftar."
+      }
+    }
   },
   {
     "id": "direct-agent-contact",
     "topic": "Direct Agent Contact",
     "keywords": ["contact agent", "direct enquiry", "book viewing", "talk to agent", "agent contact"],
     "question": "How do I contact an agent or book a viewing?",
-    "answer": "You can send direct enquiries or request viewings straight from any property page. Your messages go directly to the listing estate agency with no middleman or hidden fees."
+    "answer": "You can send direct enquiries or request viewings straight from any property page. Your messages go directly to the listing estate agency with no middleman or hidden fees.",
+    "translations": {
+      "th": {
+        "topic": "ติดต่อตัวแทนโดยตรง",
+        "keywords": ["ติดต่อตัวแทน", "ติดต่อ", "จองเข้าชม", "สอบถาม"],
+        "question": "ฉันจะติดต่อตัวแทนหรือจองเข้าชมบ้านได้อย่างไร?",
+        "answer": "คุณสามารถส่งคำถามโดยตรงหรือขอเข้าชมบ้านได้จากหน้าอสังหาริมทรัพย์ทุกหน้า ข้อความของคุณจะส่งตรงไปยังเอเจนซี่อสังหาริมทรัพย์โดยไม่มีคนกลางหรือค่าธรรมเนียมแอบแฝง"
+      },
+      "ja": {
+        "topic": "代理店への直接連絡",
+        "keywords": ["代理店", "連絡", "内見予約", "問い合わせ"],
+        "question": "代理店への連絡や内見予約はどうすればよいですか？",
+        "answer": "物件ページから直接お問い合わせや内見リクエストを送信できます。メッセージは仲介業者や隠れた手数料なしで掲載代理店に直接届きます。"
+      },
+      "ms": {
+        "topic": "Hubungi Ejen Terus",
+        "keywords": ["hubungi ejen", "tempah tempoh", "soalan", "ejen"],
+        "question": "Bagaimanakah saya hubungi ejen atau tempah tempoh melihat?",
+        "answer": "Anda boleh menghantar soalan terus atau meminta sesi melihat terus dari mana-mana halaman hartanah. Mesej anda dihantar terus kepada agensi hartanah."
+      }
+    }
   },
   {
     "id": "ai-friendly-search",
     "topic": "AI-Friendly Search & Assistants",
     "keywords": ["ai search", "ai assistant", "a2a", "mcp", "agent card", "bot search"],
     "question": "Can my AI assistant search MoveHome.org for me?",
-    "answer": "Yes! MoveHome.org supports open AI agent standards (A2A and MCP). You can point your personal AI assistant at our open Agent Card at /.well-known/agent.json to search properties and check details on your behalf."
+    "answer": "Yes! MoveHome.org supports open AI agent standards (A2A and MCP). You can point your personal AI assistant at our open Agent Card at /.well-known/agent.json to search properties and check details on your behalf.",
+    "translations": {
+      "th": {
+        "topic": "การค้นหาด้วย AI และผู้ช่วย",
+        "keywords": ["ai", "ผู้ช่วย", "a2a", "mcp", "ค้นหา ai"],
+        "question": "ผู้ช่วย AI ของฉันสามารถค้นหา MoveHome.org แทนฉันได้หรือไม่?",
+        "answer": "ได้! MoveHome.org รองรับมาตรฐาน AI Agent แบบเปิด (A2A และ MCP) คุณสามารถระบุผู้ช่วย AI ส่วนตัวของคุณไปยัง Agent Card ของเราที่ /.well-known/agent.json เพื่อค้นหาอสังหาริมทรัพย์"
+      },
+      "ja": {
+        "topic": "AI検索とアシスタント",
+        "keywords": ["ai", "アシスタント", "a2a", "mcp", "ai検索"],
+        "question": "AIアシスタントに MoveHome.org を検索させることができますか？",
+        "answer": "はい！MoveHome.org はオープン AI エージェント規格 (A2A および MCP) をサポートしています。/.well-known/agent.json の Agent Card を指定して検索できます。"
+      },
+      "ms": {
+        "topic": "Carian AI & Pembantu",
+        "keywords": ["ai", "pembantu", "a2a", "mcp", "carian ai"],
+        "question": "Bolehkah pembantu AI saya membuat carian di MoveHome.org?",
+        "answer": "Ya! MoveHome.org menyokong piawaian ejen AI terbuka (A2A dan MCP). Anda boleh mengarahkan pembantu AI peribadi anda ke Agent Card di /.well-known/agent.json."
+      }
+    }
   },
   {
     "id": "free-for-consumers",
     "topic": "Free for Renters & Buyers",
     "keywords": ["free for consumers", "renter cost", "buyer fees", "is it free", "consumer fees"],
     "question": "Is MoveHome.org free for renters and buyers?",
-    "answer": "Yes, 100% free. MoveHome.org never charges renters, buyers, or house hunters any subscription or enquiry fees."
+    "answer": "Yes, 100% free. MoveHome.org never charges renters, buyers, or house hunters any subscription or enquiry fees.",
+    "translations": {
+      "th": {
+        "topic": "ฟรีสำหรับผู้เช่าและผู้ซื้อ",
+        "keywords": ["ฟรี", "ผู้เช่า", "ผู้ซื้อ", "ค่าธรรมเนียม"],
+        "question": "MoveHome.org ฟรีสำหรับผู้เช่าและผู้ซื้อหรือไม่?",
+        "answer": "ใช่ ฟรี 100% MoveHome.org ไม่เคยเรียกเก็บค่าสมัครสมาชิกหรือค่าธรรมเนียมการสอบถามจากผู้เช่า ผู้ซื้อ หรือผู้ค้นหาบ้าน"
+      },
+      "ja": {
+        "topic": "借り手・買い手向け無料",
+        "keywords": ["無料", "借り手", "買い手", "手数料"],
+        "question": "MoveHome.org は借り手や買い手にとって無料ですか？",
+        "answer": "はい、100%無料です。MoveHome.org は借り手、買い手、家を探している人に対してサブスクリプションや問い合わせ手数料を一切請求しません。"
+      },
+      "ms": {
+        "topic": "Percuma untuk Penyewa & Pembeli",
+        "keywords": ["percuma", "penyewa", "pembeli", "yuran"],
+        "question": "Adakah MoveHome.org percuma untuk penyewa dan pembeli?",
+        "answer": "Ya, 100% percuma. MoveHome.org tidak pernah mengenakan sebarang langganan atau yuran pertanyaan kepada penyewa atau pembeli."
+      }
+    }
   },
   {
     "id": "cic-nonprofit-mission",
     "topic": "Non-Profit CIC Mission",
     "keywords": ["cic mission", "non profit", "community interest company", "about movehome", "asset locked"],
     "question": "What is MoveHome.org's non-profit mission?",
-    "answer": "MoveHome.org is operated by Move Home Organisation CIC (Co. No. 17202438), an asset-locked UK Community Interest Company. Our mission is to keep property search open, fair, and accessible to everyone without high portal tolls."
+    "answer": "MoveHome.org is operated by Move Home Organisation CIC (Co. No. 17202438), an asset-locked UK Community Interest Company. Our mission is to keep property search open, fair, and accessible to everyone without high portal tolls.",
+    "translations": {
+      "th": {
+        "topic": "ภารกิจองค์กรไม่แสวงหาผลกำไร CIC",
+        "keywords": ["ภารกิจ", "ไม่แสวงหาผลกำไร", "cic", "องค์กร"],
+        "question": "ภารกิจไม่แสวงหาผลกำไรของ MoveHome.org คืออะไร?",
+        "answer": "MoveHome.org ดำเนินการโดย Move Home Organisation CIC (ทะเบียนเลขที่ 17202438) ซึ่งเป็นบริษัทเพื่อประโยชน์ชุมชนของสหราชอาณาจักรที่ล็อกสินทรัพย์ไว้ ภารกิจของเราคือทำให้การค้นหาอสังหาริมทรัพย์เปิดกว้าง ยุติธรรม และเข้าถึงได้สำหรับทุกคน"
+      },
+      "ja": {
+        "topic": "非営利 CIC のミッション",
+        "keywords": ["非営利", "cic", "ミッション", "องค์กร"],
+        "question": "MoveHome.org の非営利ミッションとは何ですか？",
+        "answer": "MoveHome.org は Move Home Organisation CIC (Co. No. 17202438) によって運営されている英国のコミュニティ・インタレスト・カンパニーです。不動産検索を公平でアクセスしやすいものに保つことを目指しています。"
+      },
+      "ms": {
+        "topic": "Misi CIC Bukan Untung",
+        "keywords": ["misi", "bukan untung", "cic", "organisasi"],
+        "question": "Apakah misi bukan untung MoveHome.org?",
+        "answer": "MoveHome.org dikendalikan oleh Move Home Organisation CIC (Co. No. 17202438), sebuah Syarikat Kepentingan Komuniti UK yang terkunci aset."
+      }
+    }
   },
   {
     "id": "why-free-for-agents",
     "topic": "Free Listing for Agents",
     "keywords": ["free for agents", "listing fees", "portal fees", "why free", "high portal fees"],
     "question": "Why is listing free for estate agents?",
-    "answer": "High portal fees hurt both agencies and consumers. As an asset-locked non-profit CIC, MoveHome.org offers free listing to estate agencies so agents can showcase their inventory without costly per-branch portal fees."
+    "answer": "High portal fees hurt both agencies and consumers. As an asset-locked non-profit CIC, MoveHome.org offers free listing to estate agencies so agents can showcase their inventory without costly per-branch portal fees.",
+    "translations": {
+      "th": {
+        "topic": "ลงรายการฟรีสำหรับตัวแทน",
+        "keywords": ["ลงรายการฟรี", "ตัวแทน", "ค่าธรรมเนียมพอร์ทัล"],
+        "question": "ทำไมการลงรายการจึงฟรีสำหรับตัวแทนอสังหาริมทรัพย์?",
+        "answer": "ค่าธรรมเนียมพอร์ทัลที่สูงส่งผลเสียต่อทั้งเอเจนซี่และผู้บริโภค ในฐานะ CIC ไม่แสวงหาผลกำไร MoveHome.org ให้บริการลงรายการฟรีแก่เอเจนซี่อสังหาริมทรัพย์"
+      },
+      "ja": {
+        "topic": "代理店向け無料掲載",
+        "keywords": ["無料掲載", "代理店", "掲載料"],
+        "question": "なぜ不動産代理店の掲載料が無料なのですか？",
+        "answer": "高額なポータル手数料は代理店と消費者の両方に悪影響を与えます。非営利 CIC として、MoveHome.org は不動産代理店に無料掲載を提供しています。"
+      },
+      "ms": {
+        "topic": "Senarai Percuma untuk Ejen",
+        "keywords": ["senarai percuma", "ejen", "yuran portal"],
+        "question": "Mengapakah penyenaraian percuma untuk ejen hartanah?",
+        "answer": "Yuran portal yang tinggi memudaratkan agensi dan pengguna. Sebagai CIC bukan untung, MoveHome.org menawarkan penyenaraian percuma kepada agensi hartanah."
+      }
+    }
   },
   {
     "id": "connecting-listing-feeds",
     "topic": "Connecting Listing Feeds",
     "keywords": ["feed listings", "crm integration", "upload listings", "connect inventory", "open feed"],
     "question": "How can estate agents feed or connect listings?",
-    "answer": "Agencies can connect their inventory via standard property feeds (BLM, CSV, CRM integrations) or via open A2A/MCP protocols. Contact our registry team at connect@movehome.org or visit /connect to get started."
+    "answer": "Agencies can connect their inventory via standard property feeds (BLM, CSV, CRM integrations) or via open A2A/MCP protocols. Contact our registry team at connect@movehome.org or visit /connect to get started.",
+    "translations": {
+      "th": {
+        "topic": "การเชื่อมต่อฟีดรายการทรัพย์สิน",
+        "keywords": ["เชื่อมต่อฟีด", "ฟีด", "crm", "รายการทรัพย์สิน"],
+        "question": "ตัวแทนอสังหาริมทรัพย์สามารถเชื่อมต่อฟีดรายการได้อย่างไร?",
+        "answer": "เอเจนซี่สามารถเชื่อมต่อรายการผ่านฟีดอสังหาริมทรัพย์มาตรฐาน (BLM, CSV, การรวมระบบ CRM) หรือผ่านโปรโตคอลเปิด A2A/MCP ติดต่อทีมงานของเราได้ที่ connect@movehome.org"
+      },
+      "ja": {
+        "topic": "物件フィードの連携",
+        "keywords": ["フィード", "連携", "crm", "物件掲載"],
+        "question": "不動産代理店はどのように物件フィードを連携できますか？",
+        "answer": "代理店は標準の物件フィード（BLM、CSV、CRM連携）またはオープン A2A/MCP プロトコルを介してインベントリを連携できます。connect@movehome.org までご連絡ください。"
+      },
+      "ms": {
+        "topic": "Menyambung Feeds Penyenaraian",
+        "keywords": ["sambung feeds", "feeds", "crm", "inventori"],
+        "question": "Bagaimanakah ejen hartanah boleh menyambung feeds?",
+        "answer": "Agensi boleh menyambungkan inventori mereka melalui feeds hartanah standard (BLM, CSV, integrasi CRM) atau melalui protokol A2A/MCP."
+      }
+    }
   },
   {
     "id": "agency-branding-leads",
     "topic": "Agency Branding & Direct Leads",
     "keywords": ["agency branding", "direct leads", "agent profile", "leads", "agency logo"],
     "question": "Do estate agents keep their own branding and direct leads?",
-    "answer": "Absolute clarity: all enquiries and viewing requests go directly to your agency's inbox or CRM. Your agency name, logo, and agent contact details are displayed prominently on every listing."
+    "answer": "Absolute clarity: all enquiries and viewing requests go directly to your agency's inbox or CRM. Your agency name, logo, and agent contact details are displayed prominently on every listing.",
+    "translations": {
+      "th": {
+        "topic": "แบรนด์ตัวแทนและผู้สนใจโดยตรง",
+        "keywords": ["แบรนด์", "ผู้สนใจโดยตรง", "โลโก้", "กล่องข้อความ"],
+        "question": "ตัวแทนอสังหาริมทรัพย์ยังคงแบรนด์และผู้สนใจโดยตรงหรือไม่?",
+        "answer": "ชัดเจนแน่นอน: ทุกคำถามและคำขอเข้าชมจะส่งตรงไปยังกล่องข้อความหรือ CRM ของเอเจนซี่ของคุณ ชื่อเอเจนซี่ โลโก้ และข้อมูลติดต่อจะแสดงอย่างเด่นชัด"
+      },
+      "ja": {
+        "topic": "代理店ブランディングと直接リード",
+        "keywords": ["ブランディング", "直接リード", "ロゴ", "問い合わせ"],
+        "question": "不動産代理店は自社ブランドと直接リードを保持できますか？",
+        "answer": "明確です：すべての問い合わせや内見リクエストは代理店の受信トレイまたは CRM に直接届きます。代理店名、ロゴ、連絡先が目立つように表示されます。"
+      },
+      "ms": {
+        "topic": "Jenama Ejen & Petunjuk Terus",
+        "keywords": ["jenama ejen", "petunjuk terus", "logo", "peti masuk"],
+        "question": "Adakah ejen hartanah mengekalkan jenama dan petunjuk terus?",
+        "answer": "Kejelasan mutlak: semua soalan dan tempahan melihat dihantar terus ke peti masuk atau CRM agensi anda. Nama, logo, dan maklumat hubungan agensi anda dipaparkan dengan jelas."
+      }
+    }
   }
 ]

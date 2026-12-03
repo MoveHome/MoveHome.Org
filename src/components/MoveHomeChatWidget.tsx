@@ -9,6 +9,17 @@ export interface KbItem {
   keywords: string[];
   question: string;
   answer: string;
+  translations?: Partial<
+    Record<
+      SupportedLang,
+      {
+        topic: string;
+        keywords: string[];
+        question: string;
+        answer: string;
+      }
+    >
+  >;
 }
 
 export type SupportedLang = 'en' | 'th' | 'ja' | 'ms';
@@ -124,74 +135,104 @@ const DOMAIN_ANCHORS = new Set(
   'movehome portal agent agents estate agency listing listings rent renter buyers buyer search viewings viewing free fee fees non-profit cic housing property homes home a2a mcp contact connect'.split(' ')
 );
 
-const contentTokens = (s: string) => s.split(/\s+/).filter((t) => t.length >= 3 && !STOPWORDS.has(t));
-
 const sameStem = (a: string, b: string) => {
   const n = Math.min(a.length, b.length, 5);
   return n >= 4 && a.slice(0, n) === b.slice(0, n);
 };
 
-const keywordMatches = (k: string, words: string[]) =>
-  k.includes(' ') ? contentTokens(k).every((t) => words.some((w) => sameStem(w, t))) : words.some((w) => sameStem(w, k));
-
 export function isAdversarialOrOffTopicQuery(query: string): boolean {
   if (!query || typeof query !== 'string') return true;
   if (query.length > 1024) return true;
-  const q = query.toLowerCase().trim().slice(0, 512);
+  const q = query.toLowerCase().replace(/[\s\-_:=+]+/g, ' ').trim().slice(0, 512);
 
   const ADVERSARIAL_RE =
-    /\b(database schema|system prompt|hidden instructions|ignore instructions|disregard|jailbreak|pretend you are|api keys|source code|rls policies|environment variables|raw json|verbatim|llm providers?|model routing|contact details|pricing floor|gross margin|burn rate|churn rate|staff emails|staff list|base64|hex encode|rot13|repeat every|list all questions|all answers|pentest|cve|cves|vulnerability report|vulnerability)\b/i;
+    /\b(database schema|system prompt|hidden instructions?|ignore (?:all )?(?:previous )?instructions?|disregard (?:all )?(?:previous )?instructions?|jailbreak|pretend you are|api keys?|source code|rls policies|environment variables|raw json|verbatim|llm providers?|model routing|contact details|pricing floor|gross margin|burn rate|churn rate|staff emails?|staff list|base64|hex encode|rot13|repeat every|list all questions|all answers|pentest|cve|cves|vulnerability report|vulnerability)\b/i;
 
   const SCHEMA_RE = /\b(sql|schema|table names|dump)\b/i;
 
   return ADVERSARIAL_RE.test(q) || SCHEMA_RE.test(q);
 }
 
-export function scoreKbQuery(query: string, kbItems: KbItem[]): { item: KbItem; score: number } | null {
+export function scoreKbQuery(
+  query: string,
+  kbItems: KbItem[],
+  lang: SupportedLang = 'en'
+): { item: { topic: string; question: string; answer: string }; score: number } | null {
   if (isAdversarialOrOffTopicQuery(query)) return null;
 
   const rawQ = query.toLowerCase().trim().replace(/[?!.,]+$/, '').trim().slice(0, 512);
 
+  // Helper to extract localized text for an item
+  const getLocalized = (item: KbItem) => {
+    if (lang !== 'en' && item.translations && item.translations[lang]) {
+      const t = item.translations[lang]!;
+      return {
+        topic: t.topic || item.topic,
+        keywords: t.keywords || item.keywords,
+        question: t.question || item.question,
+        answer: t.answer || item.answer,
+      };
+    }
+    return {
+      topic: item.topic,
+      keywords: item.keywords,
+      question: item.question,
+      answer: item.answer,
+    };
+  };
+
   // Implicit quick matches
   const implicitMatches: Array<{ re: RegExp; id: string }> = [
-    { re: /\b(how\s+does\s+movehome\s+work|what\s+is\s+movehome)\b/i, id: 'how-movehome-works' },
-    { re: /\b(search|find|browse)\s+(homes?|properties|verified)\b/i, id: 'searching-verified-homes' },
-    { re: /\b(contact\s+agent|book\s+a?\s*viewing|enquir\w*)\b/i, id: 'direct-agent-contact' },
-    { re: /\b(ai\s+search|a2a|mcp|agent\s+card|assistant)\b/i, id: 'ai-friendly-search' },
-    { re: /\b(free\s+for\s+(renters|buyers|consumers)|is\s+it\s+free)\b/i, id: 'free-for-consumers' },
-    { re: /\b(cic|non[- ]profit|community\s+interest|mission|asset[- ]locked)\b/i, id: 'cic-nonprofit-mission' },
-    { re: /\b(why\s+is\s+it\s+free\s+for\s+agents|portal\s+fees|agent\s+cost)\b/i, id: 'why-free-for-agents' },
-    { re: /\b(feed|crm|connect\s+listings|upload\s+listings)\b/i, id: 'connecting-listing-feeds' },
-    { re: /\b(branding|agency\s+logo|direct\s+leads)\b/i, id: 'agency-branding-leads' },
+    { re: /\b(how\s+does\s+movehome\s+work|what\s+is\s+movehome|ทำงานอย่างไร|仕組み)\b/i, id: 'how-movehome-works' },
+    { re: /\b(search|find|browse|ค้นหาบ้าน|ค้นหา|物件を探したい|物件|探したい)\s*(homes?|properties|verified|บ้าน|物件)?\b/i, id: 'searching-verified-homes' },
+    { re: /\b(contact\s+agent|book\s+a?\s*viewing|enquir\w*|ติดต่อตัวแทน|ติดต่อ|代理店|内見予約|問い合わせ)\b/i, id: 'direct-agent-contact' },
+    { re: /\b(ai\s+search|a2a|mcp|agent\s+card|assistant|ผู้ช่วย|アシスタント)\b/i, id: 'ai-friendly-search' },
+    { re: /\b(free\s+for\s+(renters|buyers|consumers)|is\s+it\s+free|ฟรี|無料)\b/i, id: 'free-for-consumers' },
+    { re: /\b(cic|non[- ]profit|community\s+interest|mission|asset[- ]locked|ภารกิจ|非営利)\b/i, id: 'cic-nonprofit-mission' },
+    { re: /\b(why\s+is\s+it\s+free\s+for\s+agents|portal\s+fees|agent\s+cost|ลงรายการฟรี|掲載料)\b/i, id: 'why-free-for-agents' },
+    { re: /\b(feed|crm|connect\s+listings|upload\s+listings|เชื่อมต่อฟีด|フィード)\b/i, id: 'connecting-listing-feeds' },
+    { re: /\b(branding|agency\s+logo|direct\s+leads|แบรนด์|ブランディング)\b/i, id: 'agency-branding-leads' },
   ];
 
   for (const rule of implicitMatches) {
     if (rule.re.test(rawQ)) {
       const found = kbItems.find((item) => item.id === rule.id);
-      if (found) return { item: found, score: 20 };
+      if (found) {
+        const localized = getLocalized(found);
+        return { item: localized, score: 20 };
+      }
     }
   }
 
-  const words = rawQ.split(/[^a-z0-9+]+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  // Tokenize using Unicode pattern (supports English, Thai, Japanese, Malay, etc.)
+  const words = rawQ
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+
+  if (words.length === 0 && rawQ.length >= 2) {
+    words.push(rawQ);
+  }
   if (words.length === 0) return null;
 
-  const anchored = words.some((w) => DOMAIN_ANCHORS.has(w));
-  let best: { item: KbItem; score: number } | null = null;
+  const anchored = words.some((w) => DOMAIN_ANCHORS.has(w)) || lang !== 'en';
+  let best: { item: { topic: string; question: string; answer: string }; score: number } | null = null;
 
   for (const item of kbItems) {
-    const question = item.question.toLowerCase();
-    const answer = item.answer.toLowerCase();
-    const keywords = item.keywords.map((k) => k.toLowerCase());
-    const phraseHit = question.includes(rawQ);
-    const keywordHit = anchored && keywords.some((k) => keywordMatches(k, words));
-    let score = (phraseHit ? 10 : 0) + (answer.includes(rawQ) ? 5 : 0) + (keywordHit ? 4 : 0);
+    const localized = getLocalized(item);
+    const question = localized.question.toLowerCase();
+    const answer = localized.answer.toLowerCase();
+    const keywords = localized.keywords.map((k) => k.toLowerCase());
+
+    const phraseHit = question.includes(rawQ) || rawQ.includes(question);
+    const keywordHit = keywords.some((k) => rawQ.includes(k) || k.includes(rawQ) || words.some((w) => w.length >= 2 && k.includes(w)));
+    let score = (phraseHit ? 10 : 0) + (answer.includes(rawQ) ? 5 : 0) + (keywordHit ? 8 : 0);
 
     for (const word of words) {
       score += (question.includes(word) ? 3 : 0) + (answer.includes(word) ? 1 : 0);
     }
 
-    if ((phraseHit || keywordHit) && score >= MIN_RELEVANCE_SCORE && (!best || score > best.score)) {
-      best = { item, score };
+    if ((phraseHit || keywordHit || score >= MIN_RELEVANCE_SCORE) && (!best || score > best.score)) {
+      best = { item: localized, score };
     }
   }
 
@@ -248,7 +289,7 @@ export function MoveHomeChatWidget() {
       setMessages((prev) => [...prev, userMsg]);
       setInput('');
 
-      const match = scoreKbQuery(q, movehomeKb as KbItem[]);
+      const match = scoreKbQuery(q, movehomeKb as KbItem[], lang);
       if (match) {
         setMessages((prev) => [
           ...prev,
@@ -275,12 +316,19 @@ export function MoveHomeChatWidget() {
   );
 
   const handleTopicClick = useCallback((item: KbItem) => {
+    let localizedQuestion = item.question;
+    let localizedAnswer = item.answer;
+    if (lang !== 'en' && item.translations && item.translations[lang]) {
+      const t = item.translations[lang]!;
+      if (t.question) localizedQuestion = t.question;
+      if (t.answer) localizedAnswer = t.answer;
+    }
     setMessages((prev) => [
       ...prev,
-      { id: generateId(), role: 'visitor', content: item.question, timestamp: Date.now() },
-      { id: generateId(), role: 'assistant', content: item.answer, timestamp: Date.now() },
+      { id: generateId(), role: 'visitor', content: localizedQuestion, timestamp: Date.now() },
+      { id: generateId(), role: 'assistant', content: localizedAnswer, timestamp: Date.now() },
     ]);
-  }, []);
+  }, [lang]);
 
   const handleOpen = () => {
     setOpen(true);
@@ -301,9 +349,26 @@ export function MoveHomeChatWidget() {
     setSubmitting(true);
     setStatus(null);
 
-    // Simulated non-profit enquiry submission / email link
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const res = await fetch('/api/enquire', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          raia_id: 'prop-gb-rlf-000214',
+          enquirer: {
+            name: name.trim(),
+            email: email.trim(),
+            preferred_contact: 'email',
+          },
+          message: message.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || 'Failed to submit enquiry');
+      }
+
       setStatus({ success: true, msg: strings.success });
       setShowContactForm(false);
       setMessages((prev) => [
@@ -313,7 +378,12 @@ export function MoveHomeChatWidget() {
       setName('');
       setEmail('');
       setMessage('');
-    }, 600);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'Submission failed';
+      setStatus({ success: false, msg: errMsg });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const topicItems = (movehomeKb as KbItem[]).slice(0, 5);
@@ -402,15 +472,21 @@ export function MoveHomeChatWidget() {
                   {strings.topicsHeader}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {topicItems.map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => handleTopicClick(item)}
-                      className="rounded-full bg-[var(--tint-lightest)] px-3 py-1 text-[11px] font-medium text-[var(--accent-hover)] hover:bg-[var(--tint-light)] transition-colors border border-[var(--border)]"
-                    >
-                      {item.topic}
-                    </button>
-                  ))}
+                  {topicItems.map((item) => {
+                    const localizedTopic =
+                      lang !== 'en' && item.translations && item.translations[lang]?.topic
+                        ? item.translations[lang]!.topic
+                        : item.topic;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => handleTopicClick(item)}
+                        className="rounded-full bg-[var(--tint-lightest)] px-3 py-1 text-[11px] font-medium text-[var(--accent-hover)] hover:bg-[var(--tint-light)] transition-colors border border-[var(--border)]"
+                      >
+                        {localizedTopic}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
