@@ -2,18 +2,33 @@
 
 import { useRef, useState } from "react";
 
+// Exact beat starts from the 104.109s Neon Studio 0.90x render (t_6e410031).
 const CHAPTERS = [
-  { label: "0:00 What is MoveHome.org", seconds: 0 },
-  { label: "0:20 For Humans — Portal & Reels", seconds: 20 },
-  { label: "0:40 For AI Agents — Free A2A Registry", seconds: 40 },
-  { label: "1:00 Open Charter & Zero Fees", seconds: 60 },
+  { label: "0:00 Why Property Portals Are Broken", seconds: 0 },
+  { label: "0:24 The Free, AI-First Portal (CIC)", seconds: 23.714 },
+  { label: "0:53 Humans & Personal AI Assistants", seconds: 52.548 },
+  { label: "1:22 Search Homes or Connect Free", seconds: 82.218 },
 ] as const;
+
+export { CHAPTERS };
+
+export function chapterIndexForTime(currentTime: number): number {
+  for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+    if (currentTime >= CHAPTERS[i].seconds) return i;
+  }
+  return 0;
+}
+
+const VIDEO_SRC = "/media/movehome-homepage-neon-jodi.mp4";
+const AUDIO_SRC = "/media/movehome-homepage-neon-jodi.mp3";
+const POSTER_SRC = "/media/movehome-homepage-neon-poster.jpg";
 
 export function HeroExplainerPlayer() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeChapter, setActiveChapter] = useState(0);
   const [mode, setMode] = useState<"video" | "audio">("video");
+  const [hasStarted, setHasStarted] = useState(false);
 
   const seekTo = (idx: number, seconds: number) => {
     setActiveChapter(idx);
@@ -27,10 +42,7 @@ export function HeroExplainerPlayer() {
   };
 
   const handleTimeUpdate = (currentTime: number) => {
-    if (currentTime >= 60) setActiveChapter(3);
-    else if (currentTime >= 40) setActiveChapter(2);
-    else if (currentTime >= 20) setActiveChapter(1);
-    else setActiveChapter(0);
+    setActiveChapter(chapterIndexForTime(currentTime));
   };
 
   return (
@@ -39,7 +51,7 @@ export function HeroExplainerPlayer() {
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-[var(--accent)]" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text)]">
-            80s Walkthrough (Audio + Video)
+            1:44 Walkthrough (Audio + Video)
           </span>
         </div>
         <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg-elev)] p-0.5 font-mono text-[10px] uppercase">
@@ -69,28 +81,50 @@ export function HeroExplainerPlayer() {
       </div>
 
       {mode === "video" ? (
-        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-black">
+        <div className="group relative overflow-hidden rounded-xl border border-[var(--border)] bg-black">
           <video
             ref={videoRef}
-            src="/media/movehome-explainer.mp4"
-            poster="/og-movehome-explainer.png"
+            src={`${VIDEO_SRC}#t=0.1`}
+            poster={POSTER_SRC}
             controls
             playsInline
-            preload="metadata"
+            preload="none"
+            onPlay={() => setHasStarted(true)}
             onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget.currentTime)}
             className="aspect-video w-full object-cover"
           >
             <track kind="captions" />
           </video>
+
+          {/* Poster frame stays visible until first play */}
+          {!hasStarted && (
+            <button
+              type="button"
+              aria-label="Play the MoveHome.org 1:44 walkthrough"
+              onClick={() => {
+                videoRef.current?.play().catch(() => {});
+              }}
+              className="absolute inset-0 z-10 flex h-full w-full flex-col items-center justify-center gap-3 border-0 bg-black/40 backdrop-blur-[2px] transition-all group-hover:bg-black/20"
+            >
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)] pl-1 text-white shadow-xl transition-transform group-hover:scale-110">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8 fill-current">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+              <span className="rounded-full border border-white/20 bg-black/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                Play · 1:44
+              </span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elev)] p-4">
           <p className="mb-2 font-mono text-xs font-medium text-[var(--text)]">
-            Spoken Audio Briefing — MoveHome.org 80s Walkthrough
+            Spoken Audio Briefing — MoveHome.org 1:44 Walkthrough
           </p>
           <audio
             ref={audioRef}
-            src="/media/movehome-explainer.mp3"
+            src={AUDIO_SRC}
             controls
             preload="metadata"
             onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget.currentTime)}
@@ -103,7 +137,7 @@ export function HeroExplainerPlayer() {
       {mode === "video" && (
         <audio
           ref={audioRef}
-          src="/media/movehome-explainer.mp3"
+          src={AUDIO_SRC}
           preload="none"
           className="hidden"
           aria-hidden="true"
