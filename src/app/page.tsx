@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import ThemeToggle from '@/components/ThemeToggle';
+import HeroExplainerPlayer from '@/components/HeroExplainerPlayer';
 
 // Canonical lives on the home page only: set in the root layout it would be
 // inherited by every route without its own, collapsing them all onto "/".
@@ -92,48 +93,56 @@ export default function HomePage() {
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1 pt-32 pb-16 px-6 md:px-12 max-w-5xl mx-auto flex flex-col items-center justify-center">
+      <main className="flex-1 pt-32 pb-16 px-6 md:px-12 max-w-6xl mx-auto flex flex-col items-center justify-center">
 
         {/* Hero Section */}
-        <section className="text-center mb-16 flex flex-col items-center">
-          <div className="relative mb-8 group">
-            {/* Soft breathing background glow */}
-            <div className="absolute inset-0 bg-[var(--accent)] rounded-full filter blur-xl opacity-20 group-hover:opacity-35 transition-opacity animate-pulse-glow" style={{ width: '80px', height: '80px', margin: 'auto' }}></div>
-            <BotInShield className="w-20 h-20 relative hover:scale-105 transition-transform duration-300 cursor-pointer" />
+        <section className="w-full mb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          {/* Left column */}
+          <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left">
+            <div className="relative mb-8 group">
+              {/* Soft breathing background glow */}
+              <div className="absolute inset-0 bg-[var(--accent)] rounded-full filter blur-xl opacity-20 group-hover:opacity-35 transition-opacity animate-pulse-glow" style={{ width: '80px', height: '80px', margin: 'auto' }}></div>
+              <BotInShield className="w-20 h-20 relative hover:scale-105 transition-transform duration-300 cursor-pointer" />
+            </div>
+
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-bright)] bg-[var(--bg-elev)] text-xs font-semibold text-[var(--accent)] mb-6 tracking-wide uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-ping"></span>
+              AI-Managed Property Network
+            </div>
+
+            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6 max-w-3xl leading-tight">
+              MoveHome.org — Browse properties.<br />
+              <span className="text-[var(--accent)]">Let AI handle the rest.</span>
+            </h1>
+
+            <p className="text-lg md:text-xl text-[var(--text-dim)] max-w-2xl leading-relaxed mb-4">
+              MoveHome.org is a traditional property portal for humans — search, save, and enquire the familiar way.
+              Behind the scenes, AI agents are managing the full transaction: viewings, compliance, references, and rent.
+            </p>
+
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 w-full sm:w-auto">
+              <a
+                href="/app"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white dark:text-black font-bold text-base transition-all shadow-sm shadow-[var(--accent)]/20 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] w-full sm:w-auto"
+              >
+                Search Properties →
+              </a>
+              <a
+                href="https://app.movehome.org"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl border border-[var(--border-bright)] hover:border-[var(--accent)] font-bold text-base transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent)] w-full sm:w-auto"
+              >
+                Swipe the Webapp ↗
+              </a>
+            </div>
+            <p className="mt-3 text-xs text-[var(--text-faint)] font-mono">
+              mobile reel experience · app.movehome.org
+            </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-bright)] bg-[var(--bg-elev)] text-xs font-semibold text-[var(--accent)] mb-6 tracking-wide uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-ping"></span>
-            AI-Managed Property Network
+          {/* Right column */}
+          <div className="lg:col-span-6 w-full">
+            <HeroExplainerPlayer />
           </div>
-
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6 max-w-3xl leading-tight">
-            MoveHome.org — Browse properties.<br />
-            <span className="text-[var(--accent)]">Let AI handle the rest.</span>
-          </h1>
-
-          <p className="text-lg md:text-xl text-[var(--text-dim)] max-w-2xl mx-auto leading-relaxed mb-4">
-            MoveHome.org is a traditional property portal for humans — search, save, and enquire the familiar way.
-            Behind the scenes, AI agents are managing the full transaction: viewings, compliance, references, and rent.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a
-              href="/app"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white dark:text-black font-bold text-base transition-all shadow-sm shadow-[var(--accent)]/20 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-            >
-              Search Properties →
-            </a>
-            <a
-              href="https://app.movehome.org"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl border border-[var(--border-bright)] hover:border-[var(--accent)] font-bold text-base transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-            >
-              Swipe the Webapp ↗
-            </a>
-          </div>
-          <p className="mt-3 text-xs text-[var(--text-faint)] font-mono">
-            mobile reel experience · app.movehome.org
-          </p>
         </section>
 
         {/* Two-door explainer */}
@@ -175,7 +184,7 @@ export default function HomePage() {
               <ul className="text-xs text-[var(--text-dim)] space-y-1.5 mb-6">
                 <li className="flex items-center gap-2"><span className="text-[var(--accent)]">✓</span> Google A2A endpoint — live at <code className="text-[var(--accent)]">/.well-known/agent.json</code></li>
                 <li className="flex items-center gap-2"><span className="text-[var(--accent)]">✓</span> Search, get, and enquire skills over JSON-RPC</li>
-                <li className="flex items-center gap-2"><span className="text-[var(--accent)]">✓</span> MCP server — live at <code className="text-[var(--accent)]">/mcp</code></li>
+                <li className="flex items-center gap-2"><span className="text-[var(--accent)]">✓</span> MCP server — live at <code className="text-[var(--accent)] font-mono">/mcp</code></li>
               </ul>
             </div>
             <a
