@@ -85,11 +85,27 @@ const cardSchema = z
 
 type ParsedCard = z.infer<typeof cardSchema>;
 
+/** Numeric compare of dotted versions ("1.0" > "0.3.0"); non-numeric parts count as 0. */
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
 /**
  * The endpoint and protocol version the registry records. A 0.3 card's
- * top-level fields win when present (unchanged behaviour). Otherwise the first
- * JSONRPC interface (falling back to the first interface): the spec orders
+ * top-level url/transport win when present (unchanged behaviour). Otherwise the
+ * first JSONRPC interface (falling back to the first interface): the spec orders
  * supportedInterfaces by preference, and the health probe speaks JSON-RPC.
+ *
+ * protocol_version is the HIGHEST version spoken at that recorded endpoint: the
+ * top-level 0.3 field plus every interface whose url is the same endpoint. A
+ * dual-shape card (0.3 top-level + 1.0 interface on one url) is recorded as 1.0,
+ * not 0.3.0. An interface on a different url never lends its version to this one.
  */
 export function resolveCardEndpoint(card: Pick<ParsedCard, 'url' | 'protocolVersion' | 'preferredTransport' | 'supportedInterfaces'>): {
   a2a_url: string | null;
@@ -98,9 +114,15 @@ export function resolveCardEndpoint(card: Pick<ParsedCard, 'url' | 'protocolVers
 } {
   const ifaces = card.supportedInterfaces ?? [];
   const iface = ifaces.find((i) => i.protocolBinding?.toUpperCase() === 'JSONRPC') ?? ifaces[0];
+  const a2aUrl = card.url ?? iface?.url ?? null;
+  const spoken = [
+    card.url != null ? card.protocolVersion : undefined,
+    ...ifaces.filter((i) => i.url === a2aUrl).map((i) => i.protocolVersion),
+  ].filter((v): v is string => typeof v === 'string' && v.length > 0);
+  const highest = spoken.reduce<string | null>((best, v) => (best === null || compareVersions(v, best) > 0 ? v : best), null);
   return {
-    a2a_url: card.url ?? iface?.url ?? null,
-    protocol_version: card.protocolVersion ?? iface?.protocolVersion ?? null,
+    a2a_url: a2aUrl,
+    protocol_version: highest ?? card.protocolVersion ?? null,
     preferred_transport: card.preferredTransport ?? iface?.protocolBinding ?? null
   };
 }
