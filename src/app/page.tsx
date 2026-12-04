@@ -34,6 +34,84 @@ function BotInShield({ className = "w-10 h-10" }: { className?: string }) {
   );
 }
 
+const CAPABILITIES = [
+  {
+    number: '01',
+    title: 'Free Global A2A Listing Registry',
+    body: 'Zero portal fees to publish verified residential inventory directly to AI-native discovery.',
+    href: '/registry',
+  },
+  {
+    number: '02',
+    title: 'Voice-Narrated Reels & Familiar Portal',
+    body: 'Browse listings, watch short-form property Reels, and book viewings with zero new apps to learn.',
+    href: '/app',
+  },
+  {
+    number: '03',
+    title: 'Open A2A & MCP Protocol Endpoints',
+    body: 'Native /.well-known/agent.json and /mcp endpoints for compliant, machine-readable enquiry routing.',
+    href: '/skills.md',
+  },
+  {
+    number: '04',
+    title: 'Asset-Locked CIC Governance',
+    body: 'Operated by Move Home Organisation CIC (Co. No. 17202438) under an open charter — no tollgate rent-seeking.',
+    href: '/charter',
+  },
+] as const;
+
+const STEPS = [
+  {
+    number: '1',
+    title: 'You browse',
+    body: 'Search and shortlist properties the traditional way on this portal.',
+  },
+  {
+    number: '2',
+    title: 'Agents transact',
+    body: 'Verified AI agents handle viewings, compliance, references, and rent — no human chasing.',
+  },
+  {
+    number: '3',
+    title: 'You move in',
+    body: 'AI agents run the transaction end-to-end; the CIC charges £0 to list — no hidden fees.',
+  },
+] as const;
+
+const FOOTER_LINKS = [
+  {
+    heading: 'Portal',
+    links: [
+      { label: 'Search Properties', href: '/app' },
+      { label: 'Verified Agents', href: '/registry' },
+      { label: 'Open Charter', href: '/charter' },
+      { label: 'About', href: '/about' },
+    ],
+  },
+  {
+    heading: 'Discovery',
+    links: [
+      { label: '/.well-known/agent.json', href: '/.well-known/agent.json' },
+      { label: '/mcp', href: '/mcp' },
+      { label: '/skills.md', href: '/skills.md' },
+      { label: 'GitHub', href: 'https://github.com/MoveHome/MoveHome.Org' },
+    ],
+  },
+  {
+    heading: 'Governance',
+    links: [
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'Connect', href: '/connect' },
+      {
+        label: 'Companies House 17202438',
+        href: 'https://find-and-update.company-information.service.gov.uk/company/17202438',
+      },
+    ],
+  },
+] as const;
+
 export default function HomePage() {
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -93,10 +171,10 @@ export default function HomePage() {
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1 pt-32 pb-16 px-6 md:px-12 max-w-6xl mx-auto flex flex-col items-center justify-center">
+      <main className="flex-1 pt-32 pb-16">
 
         {/* Hero Section */}
-        <section className="w-full mb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <section className="w-full max-w-6xl mx-auto px-6 md:px-12 mb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left column */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left">
             <div className="relative mb-8 group">
@@ -146,7 +224,7 @@ export default function HomePage() {
         </section>
 
         {/* Two-door explainer */}
-        <section className="w-full grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+        <section className="w-full max-w-6xl mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
 
           {/* Human door */}
           <div className="flex flex-col justify-between p-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] hover:border-[var(--accent)] transition-all group">
@@ -204,57 +282,112 @@ export default function HomePage() {
 
         </section>
 
-        {/* How it works — single sentence each */}
-        <section className="w-full p-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] mb-8 text-center">
-          <h2 className="text-sm font-mono text-[var(--accent)] uppercase tracking-wider mb-4">How it works</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <div className="text-2xl mb-2">🏠</div>
-              <div className="text-sm font-semibold mb-1">You browse</div>
-              <div className="text-xs text-[var(--text-dim)]">Search and shortlist properties the traditional way on this portal.</div>
-            </div>
-            <div>
-              <div className="text-2xl mb-2">🤖</div>
-              <div className="text-sm font-semibold mb-1">Agents transact</div>
-              <div className="text-xs text-[var(--text-dim)]">Estate agent AI at estateaigents.com handles viewings, references, contracts, and rent — no human chasing.</div>
-            </div>
-            <div>
-              <div className="text-2xl mb-2">🔑</div>
-              <div className="text-sm font-semibold mb-1">You move in</div>
-              <div className="text-xs text-[var(--text-dim)]">AI agents run the transaction end-to-end; the CIC charges £0 to list — no hidden fees.</div>
-            </div>
+        {/* Editorial quote — full bleed */}
+        <section className="w-full border-y border-[var(--border)] bg-[var(--bg-card)] py-12 md:py-16">
+          <blockquote className="mx-auto max-w-4xl px-6 text-center">
+            <p className="italic font-serif text-xl sm:text-2xl md:text-3xl leading-relaxed text-[var(--text)]">
+              &ldquo;I skate to where the puck is going to be, not where it has been.&rdquo;
+            </p>
+            <cite className="mt-4 block font-mono text-xs sm:text-sm font-semibold uppercase tracking-wider text-[var(--text-faint)] not-italic">
+              &mdash; Wayne Gretzky
+            </cite>
+          </blockquote>
+        </section>
+
+        {/* Capabilities */}
+        <section className="w-full max-w-6xl mx-auto px-6 md:px-12 py-16 md:py-24">
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+              Why MoveHome.org
+            </p>
+            <h2 className="mt-3 text-2xl md:text-3xl font-bold tracking-tight">
+              Four capabilities, one open ecosystem
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {CAPABILITIES.map((c) => (
+              <a
+                key={c.number}
+                href={c.href}
+                className="group rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 transition-colors hover:border-[var(--border-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              >
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                  {c.number}
+                </span>
+                <h3 className="mt-2 text-lg font-bold tracking-tight group-hover:underline">{c.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-dim)]">{c.body}</p>
+              </a>
+            ))}
           </div>
         </section>
 
-        {/* Editorial Quote Section */}
-        <section className="w-full p-8 rounded-2xl border border-[var(--border)] bg-[var(--tint-lightest)] mb-16 text-center shadow-sm">
-          <blockquote className="italic text-lg md:text-xl font-serif text-[var(--text)] max-w-2xl mx-auto leading-relaxed">
-            &ldquo;I skate to where the puck is going to be, not where it has been.&rdquo;
-          </blockquote>
-          <p className="mt-3 text-xs font-mono font-semibold uppercase tracking-widest text-[var(--accent-hover)]">
-            — Wayne Gretzky
-          </p>
+        {/* How it works — editorial band */}
+        <section className="w-full border-y border-[var(--border)] bg-[var(--bg-elev)] py-16 md:py-24">
+          <div className="mx-auto max-w-6xl px-6 md:px-12">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+              How it works
+            </p>
+            <h2 className="mt-3 text-2xl md:text-3xl font-bold tracking-tight">
+              Three steps to moving home
+            </h2>
+
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
+              {STEPS.map((s) => (
+                <div key={s.number} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--text)] font-mono text-sm font-semibold text-[var(--bg)]">
+                    {s.number}
+                  </span>
+                  <h3 className="mt-3 text-base font-bold tracking-tight">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-dim)]">{s.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
 
       </main>
 
       {/* Footer */}
-      <footer className="w-full border-t border-[var(--border)] bg-[var(--bg-elev)]/50 py-8 px-6 md:px-12">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="text-xs font-mono text-[var(--text-dim)] text-center md:text-left leading-relaxed">
-            Move Home Organisation CIC · Registered in England &amp; Wales · Co. No. 17202438<br />
-            An asset-locked Community Interest Company governed by the CIC Regulator.
+      <footer className="w-full border-t border-[var(--border)] bg-[var(--bg-card)]">
+        <div className="mx-auto max-w-6xl px-6 md:px-12 py-14">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10">
+            <div>
+              <p className="flex items-center gap-2.5">
+                <BotInShield className="w-8 h-8 shrink-0" />
+                <span className="text-lg font-bold tracking-tight">
+                  MoveHome<span className="text-[var(--accent)]">.org</span>
+                </span>
+              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[var(--text-dim)]">
+                Asset-locked Community Interest Company operating an open residential registry.
+              </p>
+            </div>
+
+            {FOOTER_LINKS.map((col) => (
+              <nav key={col.heading} aria-label={col.heading}>
+                <p className="font-mono text-xs uppercase tracking-wide text-[var(--text-faint)]">{col.heading}</p>
+                <ul className="mt-3 flex flex-col gap-2.5">
+                  {col.links.map((link) => (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        className="text-sm text-[var(--text-dim)] transition-colors hover:text-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded"
+                        {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
-          <div className="flex gap-6 text-xs font-semibold text-[var(--text-dim)]">
-            <a href="https://estateaigents.com" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">.com</a>
-            <a href="https://estateaigents.org" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">.org</a>
-            <a href="https://github.com/MoveHome/MoveHome.Org" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">GitHub</a>
-            <a href="/about" className="hover:text-[var(--accent)] transition-colors">About</a>
-            <a href="/charter" className="hover:text-[var(--accent)] transition-colors">Charter</a>
-            <a href="/registry" className="hover:text-[var(--accent)] transition-colors">Registry</a>
-            <a href="/connect" className="hover:text-[var(--accent)] transition-colors">Connect</a>
-            <a href="/terms" className="hover:text-[var(--accent)] transition-colors">Terms</a>
-            <a href="/privacy" className="hover:text-[var(--accent)] transition-colors">Privacy</a>
+
+          <div className="mt-12 border-t border-[var(--border)] pt-6 pb-8 pr-16">
+            <p className="text-xs font-mono leading-relaxed text-[var(--text-faint)]">
+              Move Home Organisation CIC · Registered in England &amp; Wales · Co. No. 17202438 · Asset-locked Community Interest Company governed by the CIC Regulator
+            </p>
           </div>
         </div>
       </footer>
