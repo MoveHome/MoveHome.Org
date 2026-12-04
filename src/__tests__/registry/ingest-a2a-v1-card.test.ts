@@ -108,6 +108,21 @@ describe('resolveCardEndpoint', () => {
     });
   });
 
+  // movehome.org's own card is this shape: 0.3 top-level fields for 0.3 clients plus
+  // 1.0 and 0.3 interfaces on the same url. It speaks 1.0 there, so record 1.0.
+  it('records the highest version spoken at the endpoint for a dual-shape card on one url', () => {
+    expect(resolveCardEndpoint({ url: A2A, protocolVersion: '0.3.0', preferredTransport: 'JSONRPC', supportedInterfaces: V1_CARD.supportedInterfaces })).toEqual({
+      a2a_url: A2A, protocol_version: '1.0', preferred_transport: 'JSONRPC',
+    });
+  });
+
+  it('never lends a version from an interface on a different url', () => {
+    expect(resolveCardEndpoint({
+      url: 'https://a.example/legacy', protocolVersion: '0.3.0',
+      supportedInterfaces: [{ url: 'https://a.example/v1', protocolBinding: 'JSONRPC', protocolVersion: '1.0' }],
+    }).protocol_version).toBe('0.3.0');
+  });
+
   it('picks the first JSONRPC interface over an earlier non-JSONRPC one', () => {
     expect(resolveCardEndpoint({
       supportedInterfaces: [
