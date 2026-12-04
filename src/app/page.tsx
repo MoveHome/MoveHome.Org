@@ -240,7 +240,21 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer className="w-full border-t border-[var(--border)] bg-[var(--bg-elev)]/50 py-8 px-6 md:px-12">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        {/* EstateAigents Ecosystem — the 4 public brand sites only */}
+        <nav aria-label="EstateAigents Ecosystem" className="max-w-5xl mx-auto mb-6 pr-16 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-xs text-[var(--text-dim)]">
+          <span className="font-mono font-semibold uppercase tracking-widest text-[var(--text-faint)]">EstateAigents Ecosystem</span>
+          {[
+            { label: 'EstateAigents.com', desc: 'Work AI for Estate Agencies', href: 'https://estateaigents.com' },
+            { label: 'Managed.Rent', desc: 'Institutional & BTR Platform', href: 'https://www.managed.rent' },
+            { label: 'MoveHome.org', desc: 'Free AI-First Property Portal', href: 'https://movehome.org' },
+            { label: 'EstateAigents.org', desc: 'Open RAiA Protocol (A2A & MCP)', href: 'https://estateaigents.org' },
+          ].map((site) => (
+            <a key={site.href} href={site.href} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">
+              <span className="font-semibold text-[var(--text)]">{site.label}</span> — {site.desc}
+            </a>
+          ))}
+        </nav>
+        <div className="max-w-5xl mx-auto pr-16 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-xs font-mono text-[var(--text-dim)] text-center md:text-left leading-relaxed">
             Move Home Organisation CIC · Registered in England &amp; Wales · Co. No. 17202438<br />
             An asset-locked Community Interest Company governed by the CIC Regulator.
