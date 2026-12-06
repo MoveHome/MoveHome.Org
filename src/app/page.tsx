@@ -379,7 +379,15 @@ export default function HomePage() {
             <p className="text-xs text-[var(--text-dim)] leading-relaxed text-center md:text-left">
               Move Home Organisation CIC · Registered in England &amp; Wales · Co. No. 17202438 · Asset-locked Community Interest Company governed by the CIC Regulator
             </p>
-            <div className="flex gap-6 text-xs font-semibold text-[var(--text-dim)] shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-[var(--text-dim)] shrink-0">
+              <a
+                href="https://estateaigents.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--accent)] transition-colors"
+              >
+                Powered by Open Protocol &rarr; EstateAigents.org
+              </a>
               <a href="/privacy" className="hover:text-[var(--accent)] transition-colors">Privacy</a>
               <a href="/terms" className="hover:text-[var(--accent)] transition-colors">Terms</a>
               <a href="/connect" className="hover:text-[var(--accent)] transition-colors">Connect</a>
