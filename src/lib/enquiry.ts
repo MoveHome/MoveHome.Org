@@ -104,6 +104,35 @@ export function isForwardableEndpoint(raw: string): boolean {
   return true;
 }
 
+// The EstateAigents enquiry route only accepts forwards that carry the internal
+// service credential (ADR-477; estateaigents/raia#6023). enquiry_endpoint comes
+// from listing data, so the credential is attached ONLY when the endpoint is the
+// EstateAigents origin: sending it anywhere else would hand it to that host.
+// Redirects are refused while it is attached, because fetch keeps custom headers
+// across a cross-origin redirect.
+export const RAIA_SERVICE_ORIGIN = 'https://app.estateaigents.com';
+
+export function forwardRequestInit(
+  endpoint: string,
+  serviceKey: string | undefined = process.env.RAIA_ENQUIRE_SERVICE_KEY
+): { headers: Record<string, string>; redirect: RequestRedirect } {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'User-Agent': 'movehome.org/0.1'
+  };
+  const key = serviceKey?.trim(); // pasted Vercel env values can carry a trailing newline
+  let origin: string | null = null;
+  try {
+    origin = new URL(endpoint).origin;
+  } catch {
+    origin = null;
+  }
+  if (key && origin === RAIA_SERVICE_ORIGIN) {
+    return { headers: { ...headers, 'X-RAIA-Service-Key': key }, redirect: 'error' };
+  }
+  return { headers, redirect: 'follow' };
+}
+
 export async function createEnquiry(input: CreateEnquiryInput): Promise<CreateEnquiryResult> {
   const admin = createSupabaseAdminClient();
 
@@ -269,7 +298,7 @@ export async function createEnquiry(input: CreateEnquiryInput): Promise<CreateEn
     } else if (listing.enquiry_endpoint) {
       const agentResponse = await fetch(listing.enquiry_endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'User-Agent': 'movehome.org/0.1' },
+        ...forwardRequestInit(listing.enquiry_endpoint),
         body: JSON.stringify(wirePayload),
         signal: AbortSignal.timeout(10_000)
       });
