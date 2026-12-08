@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 
-// Exact beat starts from the 104.109s Neon Studio 0.90x render (t_6e410031).
+// Exact beat starts from the 104.109s Neon Studio 0.90x render with ICANN narration.
 const CHAPTERS = [
   { label: "0:00 Why Property Portals Are Broken", seconds: 0 },
-  { label: "0:24 The Free, AI-First Portal (CIC)", seconds: 23.714 },
-  { label: "0:53 Humans & Personal AI Assistants", seconds: 52.548 },
-  { label: "1:22 Search Homes or Connect Free", seconds: 82.218 },
+  { label: "0:25 The Free, AI-First ICANN Portal (CIC)", seconds: 24.5 },
+  { label: "0:53 Humans & Personal AI Assistants", seconds: 53.5 },
+  { label: "1:22 Search Homes or Connect Free", seconds: 82.5 },
 ] as const;
 
 export { CHAPTERS };
