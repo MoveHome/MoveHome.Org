@@ -56,9 +56,10 @@ export function buildAgentCard(): AgentCard {
         id: 'search_properties',
         name: 'Search properties',
         description:
-          'Search the MoveHome.org catalogue by location (UN/LOCODE), service ' +
-          'type (long_term, short_term, sale), property type, bedrooms, and ' +
-          'maximum price. Returns a paginated list of public listing cards.',
+          'Search the MoveHome.org catalogue with the RAIA v0.3 search parameters: ' +
+          'un_locode, transaction_type (LETTINGS, SALES), property_type, ' +
+          'min_bedrooms/max_bedrooms, max_rent_pcm and max_price. Returns a ' +
+          'paginated list of RAIA property cards in `properties`.',
         tags: ['property', 'search', 'real-estate', 'lettings', 'sales'],
         examples: [
           'Find 2-bedroom long-term rentals in London under £3000 pcm',

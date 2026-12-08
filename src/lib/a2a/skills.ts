@@ -9,8 +9,16 @@ import { z } from 'zod';
 import { getListingByRaiaId, searchListings } from '@/lib/queries';
 import { createEnquiry } from '@/lib/enquiry';
 import { agentWritesEnabled, AGENT_WRITES_DISABLED_MESSAGE, buildAttribution } from '@/lib/agent-write-policy';
-import type { Listing, SearchParams } from '@/lib/types';
+import type { Listing, PropertyType, SearchParams } from '@/lib/types';
 import type { Artifact } from './types';
+import {
+  CANONICAL_ALIASES,
+  CANONICAL_PROPERTY_TYPES,
+  canonicalSearchParams,
+  toCanonicalCard,
+  UNSUPPORTED_CANONICAL_FILTERS,
+  type CanonicalPropertyType
+} from './canonical';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://movehome.org').replace(/\/$/, '');
 const RAIA_ID_RE = /^prop-[a-z]{2}-[a-z0-9-]{2,32}-[0-9]{4,}$/;
@@ -96,6 +104,11 @@ function toPublicListing(l: Listing) {
 }
 
 // ── search_properties ─────────────────────────────────────────────────────
+// Takes the RAIA v0.3 parameters every node accepts (raia-protocol
+// schemas/search-request.json). MoveHome's earlier names stay accepted as
+// deprecated aliases until 2027-03-31.
+const LEGACY_PROPERTY_TYPES = ['flat', 'house', 'studio', 'commercial', 'land', 'other'] as const;
+
 const searchSchema = z
   .object({
     // Clients send lowercase/padded codes in practice; normalise before matching.
@@ -105,8 +118,14 @@ const searchSchema = z
       .toUpperCase()
       .regex(/^[A-Z]{2}[A-Z0-9]{3}$/, 'un_locode must be a 5-char UN/LOCODE, e.g. GBLON')
       .optional(),
+    transaction_type: z.enum(['LETTINGS', 'SALES']).optional(),
+    property_type: z.union([z.enum(CANONICAL_PROPERTY_TYPES), z.enum(LEGACY_PROPERTY_TYPES)]).optional(),
+    min_bedrooms: z.number().int().min(0).max(50).optional(),
+    max_bedrooms: z.number().int().min(0).max(50).optional(),
+    max_rent_pcm: z.number().finite().min(0).max(1_000_000).optional(),
+    max_price: z.number().finite().min(0).max(1_000_000_000).optional(),
+    // Deprecated MoveHome names.
     service_type: z.enum(['long_term', 'short_term', 'sale']).optional(),
-    property_type: z.enum(['flat', 'house', 'studio', 'commercial', 'land', 'other']).optional(),
     bedrooms_min: z.number().int().min(0).max(50).optional(),
     bedrooms_max: z.number().int().min(0).max(50).optional(),
     rent_pcm_max: z.number().finite().min(0).max(1_000_000).optional(),
@@ -117,11 +136,38 @@ const searchSchema = z
   })
   .strict();
 
+// Refuse what this node cannot honour, with a message an agent can act on,
+// instead of a generic unknown-key error or a silently ignored filter.
+function rejectUnsupportedSearch(params: unknown): void {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return;
+  const keys = Object.keys(params);
+  const unsupported = keys.filter((k) => (UNSUPPORTED_CANONICAL_FILTERS as readonly string[]).includes(k));
+  if (unsupported.length) {
+    throw new SkillError(`This node cannot filter by ${unsupported.join(', ')}. Send the search without it.`);
+  }
+  for (const [canonical, legacy] of Object.entries(CANONICAL_ALIASES)) {
+    if (keys.includes(canonical) && keys.includes(legacy)) {
+      throw new SkillError(`Send ${canonical} or its deprecated alias ${legacy}, not both.`);
+    }
+  }
+}
+
 async function searchProperties(params: unknown): Promise<SkillResult> {
+  rejectUnsupportedSearch(params);
   const input = parse(searchSchema, params);
-  const searchParams: SearchParams = { ...input, limit: input.limit ?? 24 };
+  const { transaction_type, property_type, min_bedrooms, max_bedrooms, max_rent_pcm, max_price, ...rest } = input;
+  const canonicalType = (CANONICAL_PROPERTY_TYPES as readonly string[]).includes(property_type ?? '')
+    ? (property_type as CanonicalPropertyType)
+    : undefined;
+  const searchParams: SearchParams = {
+    ...rest,
+    ...(property_type && !canonicalType ? { property_type: property_type as PropertyType } : {}),
+    ...canonicalSearchParams({ transaction_type, property_type: canonicalType, min_bedrooms, max_bedrooms, max_rent_pcm, max_price }),
+    limit: input.limit ?? 24
+  };
   const { results, total } = await searchListings(searchParams);
-  const listings = results.map(toPublicListing);
+  const properties = results.map(toCanonicalCard);
+  const listings = results.map(toPublicListing); // deprecated: removed after 2027-03-31
 
   return {
     summary:
@@ -136,8 +182,9 @@ async function searchProperties(params: unknown): Promise<SkillResult> {
           {
             kind: 'data',
             data: {
+              properties,
               total,
-              count: listings.length,
+              count: properties.length,
               offset: searchParams.offset ?? 0,
               limit: searchParams.limit,
               listings
@@ -169,7 +216,8 @@ async function getProperty(params: unknown): Promise<SkillResult> {
       {
         artifactId: randomUUID(),
         name: 'property',
-        parts: [{ kind: 'data', data: { listing: toPublicListing(listing) } }]
+        // The data is the canonical card itself; `listing` is deprecated (removed after 2027-03-31).
+        parts: [{ kind: 'data', data: { ...toCanonicalCard(listing), listing: toPublicListing(listing) } }]
       }
     ]
   };
