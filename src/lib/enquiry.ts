@@ -14,6 +14,8 @@ import {
   type AgentAttribution
 } from '@/lib/agent-write-policy';
 
+import { emitHandoverEnquiry, validateHandoverCallbackUrl, type HandoverPacket } from '@/lib/a2a/handover';
+
 export interface ViewingRequest {
   preferred_dates: string[];
   party_size?: number;
@@ -37,6 +39,18 @@ export interface CreateEnquiryInput {
   agent?: {
     attribution: AgentAttribution;
     idempotencyKey?: string | null;
+  };
+  /**
+   * Optional A2A Handover Packet metadata for emitting a2a.handover.enquiry
+   */
+  handover?: {
+    personal_agent: {
+      did?: string;
+      agent_card_url?: string;
+      callback_url: string;
+      jwks_uri?: string;
+    };
+    consent_token?: string;
   };
 }
 
@@ -198,6 +212,33 @@ export async function createEnquiry(input: CreateEnquiryInput): Promise<CreateEn
     console.error('[enquiry] abuse check failed (allowing)', e instanceof Error ? e.message : e);
   }
 
+  // ── Handover Emitter Packet (a2a.handover.enquiry) ─────────────────────────
+  let handoverPacket: HandoverPacket | null = null;
+  if (input.handover?.personal_agent?.callback_url) {
+    try {
+      handoverPacket = await emitHandoverEnquiry({
+        target_listing: {
+          raia_id: input.raia_id,
+          agency_raia_id: listing.agent_id,
+        },
+        personal_agent: input.handover.personal_agent,
+        initial_enquiry: {
+          enquirer_name: input.name,
+          enquirer_email: email,
+          message: input.message,
+        },
+        consent_token: input.handover.consent_token,
+      });
+    } catch (e) {
+      console.error('[enquiry] handover emission failed', e instanceof Error ? e.message : e);
+      return {
+        ok: false,
+        httpStatus: 400,
+        error: e instanceof Error ? e.message : 'Handover emission failed',
+      };
+    }
+  }
+
   // ── Compose enquiry.json v0.2 payload ──────────────────────────────────
   const submitted_at = new Date().toISOString();
   const phone = input.phone || null;
@@ -223,6 +264,7 @@ export async function createEnquiry(input: CreateEnquiryInput): Promise<CreateEn
     },
     message: input.message,
     ...(viewing_request ? { viewing_request } : {}),
+    ...(handoverPacket ? { handover: handoverPacket } : {}),
     source,
     submitted_at
   };

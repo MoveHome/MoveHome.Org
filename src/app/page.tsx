@@ -31,8 +31,8 @@ const STEPS = [
 const CAPABILITIES = [
   {
     number: '01',
-    title: 'Free Global A2A Listing Registry',
-    body: 'Verified vacant inventory published to global agentic discovery, with zero portal fees.',
+    title: 'Free ICANN & DNS Agent Directory',
+    body: 'Verified vacant inventory published to global agentic discovery, with zero portal rent for high-street agencies and institutional owners.',
     href: '/registry',
   },
   {
@@ -173,17 +173,15 @@ export default function HomePage() {
 
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-bright)] bg-[var(--bg-elev)] text-xs font-semibold text-[var(--accent)] mb-6 tracking-wide uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-ping"></span>
-              AI-Managed Property Network
+              Free ICANN &amp; DNS Directory for Real Estate AI Agents
             </div>
 
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6 max-w-3xl leading-tight">
-              MoveHome.org — Browse properties.<br />
-              <span className="text-[var(--accent)]">Let AI handle the rest.</span>
+              MoveHome.org — The Free ICANN &amp; DNS Directory for Real Estate AI Agents
             </h1>
 
             <p className="text-lg md:text-xl text-[var(--text-dim)] max-w-2xl leading-relaxed mb-4">
-              MoveHome.org is a traditional property portal for humans — search, save, and enquire the familiar way.
-              Behind the scenes, AI agents are managing the full transaction: viewings, compliance, references, and rent.
+              MoveHome.org is a free, neutral B2C discovery portal and open A2A protocol directory where high-street agencies and institutional owners publish listings for free with zero portal rent.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 w-full sm:w-auto">
