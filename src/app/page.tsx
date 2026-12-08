@@ -76,26 +76,16 @@ function SectionHead({ eyebrow, heading }: { eyebrow: string; heading: string })
   );
 }
 
-function BotInShield({ className = "w-10 h-10" }: { className?: string }) {
+function CobotIcon({ className = "w-8 h-8" }: { className?: string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" className={className} aria-hidden="true">
-      {/* Shield Outline with dynamic theme colors */}
-      <path
-        d="M20 2 L35 6.5 V18 C35 26.5 28.5 34 20 37.5 C11.5 34 5 26.5 5 18 V6.5 Z"
-        fill="var(--tint-lightest)"
-        stroke="var(--accent)"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-      {/* Pixel-art bot logo centered inside the shield */}
-      <g transform="translate(4, 4)">
-        <rect x="12" y="1" width="8" height="4" fill="var(--accent)"/>
-        <rect x="14" y="4" width="4" height="4" fill="var(--accent)"/>
-        <rect x="5" y="7" width="22" height="18" fill="var(--accent)"/>
-        <rect x="8" y="25" width="16" height="3" fill="var(--accent-hover)"/>
-        <rect x="9" y="11" width="5" height="5" fill="#ffffff"/>
-        <rect x="18" y="11" width="5" height="5" fill="#ffffff"/>
-      </g>
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <rect width="32" height="32" rx="6" fill="var(--bg-card)" stroke="var(--border)" strokeWidth="1" />
+      <rect x="12" y="1" width="8" height="4" fill="var(--accent)" />
+      <rect x="14" y="4" width="4" height="4" fill="var(--accent)" />
+      <rect x="5" y="7" width="22" height="18" rx="2" fill="var(--accent)" />
+      <rect x="8" y="25" width="16" height="3" fill="var(--accent-hover)" />
+      <rect x="9" y="11" width="5" height="5" fill="#ffffff" />
+      <rect x="18" y="11" width="5" height="5" fill="#ffffff" />
     </svg>
   );
 }
@@ -128,49 +118,45 @@ export default function HomePage() {
       />
 
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--border)] bg-[var(--bg)]/80 px-4 py-2 backdrop-blur-md sm:px-6 md:px-12">
-        <a href="#" className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded-md px-2 py-1">
-          <BotInShield className="w-8 h-8 group-hover:scale-105 transition-transform" />
-          <span className="text-base font-bold tracking-tight font-sans sm:text-lg">
-            MoveHome<span className="text-[var(--accent)]">.org</span>
-          </span>
-        </a>
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 sm:gap-6">
-          <a
-            href="/registry"
-            className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
-          >
-            Agents
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--bg)]/80 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <a href="#" className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded-md px-2 py-1">
+            <CobotIcon className="w-8 h-8 group-hover:scale-105 transition-transform" />
+            <span className="text-base font-bold tracking-tight font-sans sm:text-lg">
+              MoveHome<span className="text-[var(--accent)]">.org</span>
+            </span>
           </a>
-          <a
-            href="/charter"
-            className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
-          >
-            Charter
-          </a>
-          <a
-            href="/app"
-            className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
-          >
-            Properties
-          </a>
-          <ThemeToggle />
+          <div className="flex items-center gap-4 sm:gap-6">
+            <a
+              href="/registry"
+              className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
+            >
+              Agents
+            </a>
+            <a
+              href="/charter"
+              className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
+            >
+              Charter
+            </a>
+            <a
+              href="/app"
+              className="text-xs font-medium text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] rounded sm:text-sm"
+            >
+              Properties
+            </a>
+            <ThemeToggle />
+          </div>
         </div>
-      </nav>
+      </header>
 
       {/* Main Content */}
-      <main className="flex-1 pt-32 pb-16 px-6 md:px-12 max-w-6xl mx-auto flex flex-col items-center justify-center w-full">
+      <main className="flex-1 pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col items-center justify-center w-full">
 
         {/* Hero Section */}
         <section className="w-full mb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left column */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left">
-            <div className="relative mb-8 group">
-              {/* Soft breathing background glow */}
-              <div className="absolute inset-0 bg-[var(--accent)] rounded-full filter blur-xl opacity-20 group-hover:opacity-35 transition-opacity animate-pulse-glow" style={{ width: '80px', height: '80px', margin: 'auto' }}></div>
-              <BotInShield className="w-20 h-20 relative hover:scale-105 transition-transform duration-300 cursor-pointer" />
-            </div>
-
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-bright)] bg-[var(--bg-elev)] text-xs font-semibold text-[var(--accent)] mb-6 tracking-wide uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-ping"></span>
               AI-Managed Property Network
@@ -330,7 +316,7 @@ export default function HomePage() {
           <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-4">
             <div>
               <p className="flex items-center gap-2.5">
-                <BotInShield className="w-8 h-8 shrink-0" />
+                <CobotIcon className="w-8 h-8 shrink-0" />
                 <span className="text-lg font-bold tracking-tight">
                   MoveHome<span className="text-[var(--accent)]">.org</span>
                 </span>
