@@ -1,6 +1,7 @@
 import type { Listing } from '@/lib/types';
 import { resolvedSuburbOf } from '@/lib/property-card';
 import AgentAttribution from './AgentAttribution';
+import ViewingRequestModal from './ViewingRequestModal';
 
 function formatPrice(l: Listing): string {
   if (!l.currency) return 'Price on application';
@@ -15,7 +16,14 @@ function formatPrice(l: Listing): string {
   return 'Price on application';
 }
 
-export default function PropertyDetail({ listing }: { listing: Listing }) {
+export default function PropertyDetail({
+  listing,
+  applicationsOpen = false
+}: {
+  listing: Listing;
+  /** Viewing requests are in a closed pilot; the page decides (applicationsOpenFor). */
+  applicationsOpen?: boolean;
+}) {
   const photos = listing.photos.length > 0
     ? listing.photos
     : listing.photo_url
@@ -170,6 +178,7 @@ export default function PropertyDetail({ listing }: { listing: Listing }) {
               Enquire
             </a>
           )}
+          {applicationsOpen && <ViewingRequestModal raiaId={listing.raia_id} />}
         </aside>
       </section>
     </article>

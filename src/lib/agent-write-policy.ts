@@ -16,6 +16,12 @@
 
 import { createHash } from 'node:crypto';
 
+/**
+ * A2A skills that reach a real agent (raia ADR-509 added request_viewing and
+ * submit_offer). Each is flag-gated, TEST-fenced and write-throttled.
+ */
+export const WRITE_SKILL_IDS: ReadonlySet<string> = new Set(['create_enquiry', 'request_viewing', 'submit_offer']);
+
 /** True only when the operator has explicitly switched agent writes on. */
 export function agentWritesEnabled(): boolean {
   return (process.env.AGENT_ENQUIRY_WRITES ?? '').trim().toLowerCase() === 'on';
@@ -45,10 +51,12 @@ export function checkTestFence(agentId: string | null | undefined, allowlist = t
 }
 
 export const AGENT_WRITES_DISABLED_MESSAGE =
-  'create_enquiry is not currently available to agents (closed pilot). ' +
-  'Enquiries can be made at https://movehome.org/enquire.';
+  'Agent write skills (create_enquiry, request_viewing, submit_offer) are not ' +
+  'currently available to agents (closed pilot). Enquiries can be made at ' +
+  'https://movehome.org/enquire.';
 
-export type AgentChannel = 'a2a' | 'mcp';
+/** 'web' is MoveHome's own viewing-request form (raia ADR-509), held to the same pilot. */
+export type AgentChannel = 'a2a' | 'mcp' | 'web';
 
 export interface AgentAttribution {
   channel: AgentChannel;
