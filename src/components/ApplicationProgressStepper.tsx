@@ -1,6 +1,6 @@
 import { APPLICATION_STAGES, type ApplicationKind, type ApplicationStage } from '@/lib/application-stages';
 
-// Read-only progress of one viewing request or offer (raia ADR-509). Shows the
+// Read-only progress of one viewing request or offer (raia ADR-510). Shows the
 // stage the letting agent has reached, nothing else: no contact details, offer
 // terms or check results. The agent tells the applicant its decision directly.
 

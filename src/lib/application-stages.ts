@@ -1,4 +1,4 @@
-// Stage vocabulary for tenancy applications (raia ADR-509). Kept free of
+// Stage vocabulary for tenancy applications (raia ADR-510). Kept free of
 // server imports so client components can use it.
 
 export const APPLICATION_STAGES = [

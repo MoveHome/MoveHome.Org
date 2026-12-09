@@ -1,4 +1,4 @@
-// request_viewing / submit_offer / get_application_status (raia ADR-509).
+// request_viewing / submit_offer / get_application_status (raia ADR-510).
 // MoveHome records the request and forwards it to the agency intake; it holds
 // no vendor keys. Proves:
 //   T1 the three skills are hidden while agent writes are off

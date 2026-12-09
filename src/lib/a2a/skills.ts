@@ -296,7 +296,7 @@ async function createEnquirySkill(params: unknown): Promise<SkillResult> {
   };
 }
 
-// ── request_viewing / submit_offer / get_application_status (raia ADR-509) ──
+// ── request_viewing / submit_offer / get_application_status (raia ADR-510) ──
 // MoveHome records the request and forwards it to the listing agency, which
 // files it for a human. Writes share create_enquiry's pilot flag and TEST fence.
 const applicantSchema = z

@@ -1,7 +1,7 @@
 -- 0024_a2a_tenancy_applications.sql
 --
 -- Viewing requests and lettings offers that prospect agents send through the
--- A2A skills request_viewing / submit_offer (raia ADR-509).
+-- A2A skills request_viewing / submit_offer (raia ADR-510).
 --
 -- MoveHome is a neutral emitter: it records the request, forwards it to the
 -- listing agency's platform and caches the last stage it read back. It holds
@@ -37,7 +37,7 @@ CREATE TABLE public.tbl_a2a_tenancy_applications (
 );
 
 COMMENT ON TABLE public.tbl_a2a_tenancy_applications IS
-    'A2A viewing requests and lettings offers (raia ADR-509). MoveHome forwards '
+    'A2A viewing requests and lettings offers (raia ADR-510). MoveHome forwards '
     'each to the agency platform and caches the stage it reads back. No vendor '
     'credentials or verification data are stored here.';
 

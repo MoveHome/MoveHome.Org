@@ -69,7 +69,7 @@ function isAsyncGenerator(v: unknown): v is AsyncGenerator<unknown> {
 
 // Detect a write-skill invocation in a raw message/send body. The write skills
 // reach a real estate agent (create_enquiry emails them; request_viewing and
-// submit_offer file work on their platform, raia ADR-509), so they share a
+// submit_offer file work on their platform, raia ADR-510), so they share a
 // tighter per-IP throttle than the 60/min the read skills share.
 const ENQUIRY_PER_MIN = 5;
 function isWriteSkill(raw: unknown): boolean {

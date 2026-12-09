@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import ApplicationProgressStepper from '@/components/ApplicationProgressStepper';
 import { getApplicationStatus } from '@/lib/applications';
 
-// Read-only progress page for one viewing request or offer (raia ADR-509).
+// Read-only progress page for one viewing request or offer (raia ADR-510).
 // The application id is the only key, and the page shows the stage only, so a
 // shared link reveals nothing about the applicant.
 

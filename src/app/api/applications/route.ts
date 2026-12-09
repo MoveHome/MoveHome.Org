@@ -1,4 +1,4 @@
-// POST /api/applications — MoveHome's own viewing-request form (raia ADR-509).
+// POST /api/applications — MoveHome's own viewing-request form (raia ADR-510).
 //
 // Same pipeline as the A2A request_viewing skill (src/lib/applications.ts) and
 // the same closed pilot: the agent-write switch must be on and the listing's org

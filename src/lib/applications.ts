@@ -1,6 +1,6 @@
 // Tenancy applications: viewing requests and lettings offers from prospect
 // agents (A2A request_viewing / submit_offer), and their stage read-back
-// (get_application_status). raia ADR-509.
+// (get_application_status). raia ADR-510.
 //
 // MoveHome is a neutral emitter. It records the request, forwards a
 // vendor-neutral payload to the listing agency's platform and caches the stage
