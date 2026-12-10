@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server';
 import { createHash, randomUUID } from 'node:crypto';
 import { createSupabaseServerClient } from '@/lib/supabase-server';
-import { createEnquiry, type ViewingRequest } from '@/lib/enquiry';
+import { createEnquiry, type CreateEnquiryInput, type ViewingRequest } from '@/lib/enquiry';
 import { enforceRateLimit, rateLimitHeaders } from '@/lib/portal/rate-limit';
 
 interface IncomingPayload {
@@ -22,6 +22,15 @@ interface IncomingPayload {
   viewing_request?: {
     preferred_dates?: unknown;
     party_size?: unknown;
+  };
+  handover?: {
+    personal_agent?: {
+      did?: unknown;
+      agent_card_url?: unknown;
+      callback_url?: unknown;
+      jwks_uri?: unknown;
+    };
+    consent_token?: unknown;
   };
   // Honeypot — a hidden form field real users never fill. Bots that auto-fill
   // every input trip it; see the silent-accept below.
@@ -124,6 +133,26 @@ export async function POST(request: Request) {
         }
       : null;
 
+  // ── Handover packet parsing ─────────────────────────────────────────────
+  let handover: CreateEnquiryInput['handover'] = undefined;
+  if (
+    body.handover &&
+    typeof body.handover.personal_agent === 'object' &&
+    body.handover.personal_agent !== null &&
+    typeof (body.handover.personal_agent as Record<string, unknown>).callback_url === 'string'
+  ) {
+    const pa = body.handover.personal_agent as Record<string, unknown>;
+    handover = {
+      personal_agent: {
+        callback_url: pa.callback_url as string,
+        ...(typeof pa.did === 'string' ? { did: pa.did } : {}),
+        ...(typeof pa.agent_card_url === 'string' ? { agent_card_url: pa.agent_card_url } : {}),
+        ...(typeof pa.jwks_uri === 'string' ? { jwks_uri: pa.jwks_uri } : {}),
+      },
+      ...(typeof body.handover.consent_token === 'string' ? { consent_token: body.handover.consent_token } : {}),
+    };
+  }
+
   // ── Optional auth — link enquiry to user if signed in ──────────────────
   const sb = await createSupabaseServerClient();
   const { data: { user } } = await sb.auth.getUser();
@@ -136,6 +165,7 @@ export async function POST(request: Request) {
     preferred_contact,
     message,
     viewing_request,
+    handover,
     userId: user?.id ?? null,
     ipCountry: request.headers.get('x-vercel-ip-country')
   });

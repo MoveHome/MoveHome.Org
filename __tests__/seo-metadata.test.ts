@@ -69,8 +69,8 @@ describe('MoveHome.org SEO Metadata Bundle', () => {
     expect(metadata.alternates?.canonical).toBeUndefined();
     expect(metadata.robots).toEqual({ index: true, follow: true });
     expect(metadata.openGraph).toMatchObject({
-      title: 'MoveHome.org — The Non-Profit Behind RAIA Protocol',
-      description: 'Move Home Organisation CIC (Co. No. 17202438) is a UK Community Interest Company. Asset-locked, mission-bound.',
+      title: 'MoveHome.org — Free ICANN & DNS Directory for Real Estate AI Agents',
+      description: 'The Free ICANN & DNS Directory for Real Estate AI Agents. Free B2C discovery portal & open A2A protocol directory with zero portal rent.',
       siteName: 'MoveHome.org',
       type: 'website',
     });
