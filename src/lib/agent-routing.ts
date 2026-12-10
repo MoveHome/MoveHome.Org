@@ -17,7 +17,8 @@ export const RESERVED_SLUGS = new Set([
   'p',
   'agent',
   'property',
-  'connect'
+  'connect',
+  'application'
 ]);
 
 export function isReservedSlug(slug: string): boolean {

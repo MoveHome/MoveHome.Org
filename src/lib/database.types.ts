@@ -16,6 +16,74 @@ export type Database = {
   }
   public: {
     Tables: {
+      tbl_a2a_tenancy_applications: {
+        Row: {
+          agent_id: string
+          applicant_email: string
+          applicant_name: string
+          applicant_phone: string | null
+          application_id: string
+          created_at: string
+          forwarded_at: string | null
+          forwarded_response: Json | null
+          kind: string
+          message: string | null
+          offer: Json | null
+          raia_id: string
+          source: Json
+          stage: string
+          stage_updated_at: string | null
+          submitted_at: string
+          viewing: Json | null
+        }
+        Insert: {
+          agent_id: string
+          applicant_email: string
+          applicant_name: string
+          applicant_phone?: string | null
+          application_id: string
+          created_at?: string
+          forwarded_at?: string | null
+          forwarded_response?: Json | null
+          kind: string
+          message?: string | null
+          offer?: Json | null
+          raia_id: string
+          source: Json
+          stage?: string
+          stage_updated_at?: string | null
+          submitted_at?: string
+          viewing?: Json | null
+        }
+        Update: {
+          agent_id?: string
+          applicant_email?: string
+          applicant_name?: string
+          applicant_phone?: string | null
+          application_id?: string
+          created_at?: string
+          forwarded_at?: string | null
+          forwarded_response?: Json | null
+          kind?: string
+          message?: string | null
+          offer?: Json | null
+          raia_id?: string
+          source?: Json
+          stage?: string
+          stage_updated_at?: string | null
+          submitted_at?: string
+          viewing?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tbl_a2a_tenancy_applications_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "tbl_raia_agent_registry"
+            referencedColumns: ["agent_id"]
+          },
+        ]
+      }
       tbl_agent_clicks: {
         Row: {
           agent_id: string

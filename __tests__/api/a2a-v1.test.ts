@@ -11,6 +11,7 @@ vi.mock('@/lib/a2a/card-signing', () => ({ signAgentCard: async (c: unknown) => 
 vi.mock('@/lib/supabase-admin', () => ({ createSupabaseAdminClient: () => ({ from: () => { throw new Error('no db in this test'); } }) }));
 const createEnquiry = vi.fn();
 vi.mock('@/lib/enquiry', () => ({ createEnquiry }));
+vi.mock('@/lib/applications', () => ({ createApplication: vi.fn(), getApplicationStatus: vi.fn() }));
 
 const { POST } = await import('@/app/api/a2a/route');
 const { buildAgentCard } = await import('@/lib/a2a/card');

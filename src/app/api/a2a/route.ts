@@ -20,7 +20,7 @@ import { buildAgentCard } from '@/lib/a2a/card';
 import { signAgentCard } from '@/lib/a2a/card-signing';
 import { moveHomeExecutor } from '@/lib/a2a/executor';
 import { enforceRateLimit, rateLimitHeaders } from '@/lib/portal/rate-limit';
-import { agentWritesEnabled, AGENT_WRITES_DISABLED_MESSAGE } from '@/lib/agent-write-policy';
+import { agentWritesEnabled, AGENT_WRITES_DISABLED_MESSAGE, WRITE_SKILL_IDS } from '@/lib/agent-write-policy';
 import { negotiateVersion, toLegacyRequest, toV1Response } from '@/lib/a2a/v1-adapter';
 
 export const dynamic = 'force-dynamic';
@@ -67,20 +67,21 @@ function isAsyncGenerator(v: unknown): v is AsyncGenerator<unknown> {
   return typeof v === 'object' && v !== null && Symbol.asyncIterator in v;
 }
 
-// Detect a create_enquiry invocation in a raw message/send body. The enquiry
-// skill is a write that emails a real estate agent, so it gets a tighter
-// per-IP throttle than the 60/min the read skills share.
+// Detect a write-skill invocation in a raw message/send body. The write skills
+// reach a real estate agent (create_enquiry emails them; request_viewing and
+// submit_offer file work on their platform, raia ADR-510), so they share a
+// tighter per-IP throttle than the 60/min the read skills share.
 const ENQUIRY_PER_MIN = 5;
-function isCreateEnquiry(raw: unknown): boolean {
+function isWriteSkill(raw: unknown): boolean {
   const r = raw as { method?: unknown; params?: { message?: { parts?: unknown } } };
   if (r?.method !== 'message/send') return false;
   const parts = r.params?.message?.parts;
   if (!Array.isArray(parts)) return false;
-  return parts.some(
-    (p) =>
-      p && typeof p === 'object' && (p as { kind?: unknown }).kind === 'data' &&
-      (p as { data?: { skill?: unknown } }).data?.skill === 'create_enquiry'
-  );
+  return parts.some((p) => {
+    if (!p || typeof p !== 'object' || (p as { kind?: unknown }).kind !== 'data') return false;
+    const skill = (p as { data?: { skill?: unknown } }).data?.skill;
+    return typeof skill === 'string' && WRITE_SKILL_IDS.has(skill);
+  });
 }
 
 function clientIp(req: Request): string {
@@ -143,12 +144,12 @@ export async function POST(req: Request) {
     });
   }
 
-  // The one write skill (MoveHome/MoveHome.Org#34). It's flag-gated (default
+  // The write skills (MoveHome/MoveHome.Org#34). They're flag-gated (default
   // off), so a disabled write never touches the limiter or the pipeline. When
   // on, it gets a tighter cap on top of the 60/min read bucket and FAILS CLOSED:
   // an unavailable limiter refuses the write rather than letting spam through
   // to real agents. The cap is per-IP until OAuth lands, then per client_id.
-  if (isCreateEnquiry(raw)) {
+  if (isWriteSkill(raw)) {
     if (!agentWritesEnabled()) {
       return json(rpcError(requestId(raw), -32601, AGENT_WRITES_DISABLED_MESSAGE), 403, rl.headers);
     }

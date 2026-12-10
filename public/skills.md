@@ -174,6 +174,54 @@ Only call it with the user's explicit consent and their real contact details. No
 ```
 **Result** — artifact `enquiry_receipt`, `data`: `{ "enquiry_id": "…", "status": "received" }`.
 
+### 4. `request_viewing`, 5. `submit_offer`, 6. `get_application_status` — tenancy applications (WRITE) ⚠️
+
+> **Closed pilot — same switch and test-listing fence as `create_enquiry`.** Hidden from the
+> Agent Card while the pilot is closed. Only listings whose agent runs an application intake
+> (today: agencies on EstateAigents.com) accept them; any other listing is refused with a
+> pointer to `create_enquiry`, and nothing is stored.
+
+MoveHome **records the request and passes it to the letting agent**, who files it for a
+person to handle. MoveHome holds no identity, referencing or payment data: if the agent runs
+checks, it does so on its own side and contacts the applicant directly. Only call these with
+the applicant's explicit consent and real contact details.
+
+**`request_viewing`**
+
+| Param | Type | Notes |
+|---|---|---|
+| `raia_id` | string | required |
+| `applicant.name` / `.email` / `.phone` | string | name and email required; phone optional |
+| `preferred_dates` | string[] | required, 1–3 dates `YYYY-MM-DD` |
+| `party_size` | int | optional, 1–20 |
+| `message` | string | optional, up to 2000 chars |
+| `claimed_platform`, `idempotency_key` | string | optional, as for `create_enquiry` |
+
+**`submit_offer`** (long-term lets only)
+
+| Param | Type | Notes |
+|---|---|---|
+| `raia_id`, `applicant`, `message`, `claimed_platform`, `idempotency_key` | | as above |
+| `rent_pcm` | number | required, monthly rent offered |
+| `currency` | string | optional ISO 4217 code, default `GBP` |
+| `move_in_date` | string | required, `YYYY-MM-DD` |
+| `term_months` | int | optional, 1–60 |
+| `occupants` | int | optional, 1–20 |
+
+An offer is **not accepted** until the agent confirms it.
+
+**Result** — artifact `application_receipt`, `data`:
+`{ "application_id": "…", "kind": "offer", "stage": "received", "forwarded": true, "status_url": "https://movehome.org/application/…" }`.
+`forwarded: false` means the agent could not be reached yet; the next
+`get_application_status` call retries. `status_url` is a read-only progress page that shows
+the stage only, so it is safe to give to the applicant.
+
+**`get_application_status`** — param `application_id` (the id from the receipt). Returns
+`{ application_id, kind, raia_id, stage, stage_updated_at, submitted_at, forwarded, status_url }`.
+`stage` is one of `received`, `under_review`, `offer_agreed_in_principle`,
+`verification_in_progress`, `verification_complete`, `closed`. It never carries contact
+details, offer terms or check results; the agent tells the applicant its decision.
+
 ---
 
 ## Errors
@@ -192,7 +240,7 @@ Only call it with the user's explicit consent and their real contact details. No
 ## Rate limits
 
 - ~60 requests/min per IP across all skills.
-- `create_enquiry` (when enabled) is additionally capped (≈5/min per IP; refused with 503 if
+- `create_enquiry`, `request_viewing` and `submit_offer` (when enabled) share an additional cap (≈5/min per IP; refused with 503 if
   the limiter is unavailable) with duplicate suppression
   (same email+listing within ~10 min) and a per-email hourly cap. All read skills are unaffected.
 
