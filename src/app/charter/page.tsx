@@ -25,11 +25,11 @@ const PRINCIPLES: [string, string][] = [
   ],
   [
     'No single actor controls it',
-    'No company, no individual, no government body holds a controlling position in RAIA Protocol governance. This is not a policy preference. It is a structural requirement encoded in the governance of Move Home Organisation CIC, the entity that holds the protocol in trust.'
+    'No company, no individual and no government body holds a controlling position over the RAIA Protocol specification or over the directory\'s ranking rules. Move Home Organisation CIC holds the protocol in trust under a statutory asset lock, and the ranking rules are published in full.'
   ],
   [
     'The community it serves governs it',
-    'Estate agents, PropTech developers, tenants, buyers, and regulators all have a stake in how property transactions work. All have a seat in how this protocol evolves. Governance is multi-stakeholder by design.'
+    'Estate agents, PropTech developers, tenants, buyers, and regulators all have a stake in how property transactions work. Everyone will have a seat. Governance is multi-stakeholder by design: membership of Move Home Organisation CIC opens to every UK adult at the first general meeting, and the rules are published here.'
   ],
   [
     'Compliance is local, mechanics are global',
@@ -46,11 +46,11 @@ const PRINCIPLES: [string, string][] = [
 ];
 
 const COMMITMENTS = [
-  'The protocol will be governed by a multi-stakeholder community foundation. Move Home Organisation CIC holds the trademark. EstateAigents Ltd has one seat on the board — not a controlling seat. Move Home Organisation CIC was incorporated on 6 May 2026 (Co. 17202438, England and Wales).',
+  'The protocol will be governed by the membership of Move Home Organisation CIC. Move Home Organisation CIC will hold the RAIA trademark. Move Home Organisation CIC was incorporated on 6 May 2026 (Co. 17202438, England and Wales).',
   'The RAIA™ trademark will be held by Move Home Organisation CIC in trust for the property industry. It will not be exclusively licensed to any commercial entity.',
   'The registry criteria will be published and enforced transparently. Admission will not be at the discretion of any single commercial actor.',
   'The core protocol schema will evolve through open community process. No private amendments.',
-  'If EstateAigents Ltd ceases to exist, the protocol continues. The CIC holds the trademark. The GitHub repo is public. The schemas are MIT licensed.',
+  'If EstateAigents Ltd ceases to exist, the protocol continues. The CIC will hold the RAIA trademark. The GitHub repo is public. The schemas are MIT licensed.',
   'MoveHome.org will remain free to list on. No agent listing fees. No consumer access charges. Ever.'
 ];
 
@@ -398,20 +398,20 @@ Anthropic MCP →  How agents connect to property data tools`}</Code>
             RAIA Protocol is a not-for-profit open standard.
           </strong>{' '}
           It is governed by Move Home Organisation CIC (Co. 17202438, incorporated 6 May 2026) — a
-          UK Community Interest Company. The CIC holds the RAIA trademark in trust for the property
-          industry. Its asset lock is enforced by the CIC Regulator — not by board policy, not by a
-          founding promise, not by goodwill.
+          UK Community Interest Company. The CIC will hold the RAIA trademark in trust for the
+          property industry. Its asset lock is enforced by the CIC Regulator — not by board policy,
+          not by a founding promise, not by goodwill.
         </p>
         <p className={P}>The structural difference from OpenAI:</p>
         <ul className="mb-4 list-disc pl-6">
           <li className={LI}>
-            A CIC cannot transfer assets to members, directors, or any commercial entity — including
-            EstateAigents Ltd
+            A CIC cannot distribute its assets or surplus to members, directors or any commercial
+            entity. Transfers must be for full consideration, or to another asset-locked body.
           </li>
           <li className={LI}>The asset lock is permanent and regulated externally</li>
           <li className={LI}>
-            It cannot be voted away, restructured around, or eroded gradually while a statute of
-            limitations runs
+            The mandatory asset-lock provisions cannot be removed by the members or the board.
+            Changing the company&apos;s objects requires the CIC Regulator&apos;s approval.
           </li>
           <li className={LI}>
             Anyone can check the CIC register at any time — Companies House, Co. 17202438
@@ -426,10 +426,10 @@ Anthropic MCP →  How agents connect to property data tools`}</Code>
           it in 2024 — the value already existed.
         </p>
         <p className={P}>
-          EstateAigents Ltd is the founding contributor. It holds one non-controlling board seat. It
-          benefits from free listings on MoveHome.org and a non-exclusive trademark licence. That is
-          the full extent of its position. The protocol does not belong to EstateAigents Ltd. It
-          belongs to the community it serves.
+          EstateAigents Ltd is the founding contributor. It benefits from free listings on
+          MoveHome.org and a non-exclusive trademark licence. That is the full extent of its
+          position. The protocol does not belong to EstateAigents Ltd. It will belong to the
+          community it serves.
         </p>
         <p className="mb-2 text-xs text-[var(--text-faint)]">
           References: Musk v. Altman et al., US District Court, Northern District of California
@@ -510,9 +510,10 @@ Anthropic MCP →  How agents connect to property data tools`}</Code>
 
         <h3 className={H3}>To the community</h3>
         <p className={P}>
-          Move Home Organisation CIC — the entity that holds the trademark and governs the registry
-          — was incorporated on 6 May 2026 (Co. 17202438). Board seats will be announced here.
-          Governance criteria will be published.
+          Move Home Organisation CIC — the entity that will hold the RAIA trademark and governs the
+          registry — was incorporated on 6 May 2026 (Co. 17202438). Governance criteria will be
+          published here before the first general meeting. Board elections open to members at the
+          first general meeting.
         </p>
         <p className={P}>
           If you believe that property infrastructure should be a commons — this is where that
@@ -544,8 +545,8 @@ Anthropic MCP →  How agents connect to property data tools`}</Code>
           Read the spec. Implement the protocol. Find what it gets wrong. Tell us in a GitHub issue.
         </p>
         <p className={P}>
-          Join the schema working group. Contribute a jurisdiction module. Express interest in a
-          board seat.
+          Join the schema working group. Contribute a jurisdiction module. Members will elect the
+          board at the first general meeting.
         </p>
         <p className={P}>This Charter is the beginning of that conversation.</p>
         <p className="mt-8 text-xs text-[var(--text-faint)]">
