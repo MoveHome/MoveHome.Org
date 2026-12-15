@@ -8,6 +8,7 @@ import { useTheme } from 'next-themes';
 import type { Listing } from '@/lib/types';
 import PropertyCard from './PropertyCard';
 import ThemeToggle from './ThemeToggle';
+import { OPEN_CONCIERGE_EVENT } from '@/lib/concierge-events';
 import { getEstateAgentProfile } from '@/lib/agent-directory';
 import {
   availabilityOf,
@@ -497,23 +498,41 @@ export default function PropertyDeck({
 
           <FeedTabs feed={feed} onChange={pickFeed} />
 
-          <button
-            type="button"
-            onClick={() => setFilterOpen(true)}
-            aria-label={`Filter preferences${activeCount ? `, ${activeCount} active` : ''}`}
-            className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-[var(--bg-card)] transition-colors ${
-              activeCount
-                ? 'border-emerald-500 text-emerald-500'
-                : 'border-[var(--border)] text-[var(--text)] hover:border-emerald-500'
-            }`}
-          >
-            <FilterIcon />
-            {activeCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-emerald-950">
-                {activeCount}
-              </span>
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {/* The floating concierge button is hidden on the phone deck (it sat
+                on the bottom nav); this opens the same panel. */}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(OPEN_CONCIERGE_EVENT))}
+              aria-label="Open AI Concierge"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text)] transition-colors hover:border-emerald-500"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-label={`Filter preferences${activeCount ? `, ${activeCount} active` : ''}`}
+              className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-[var(--bg-card)] transition-colors ${
+                activeCount
+                  ? 'border-emerald-500 text-emerald-500'
+                  : 'border-[var(--border)] text-[var(--text)] hover:border-emerald-500'
+              }`}
+            >
+              <FilterIcon />
+              {activeCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-emerald-950">
+                  {activeCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -668,7 +687,7 @@ export default function PropertyDeck({
       </main>
 
       {/* Bottom navigation */}
-      <nav className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
+      <nav data-bottom-nav className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
         <div className="mx-auto grid w-full max-w-[420px] grid-cols-4 py-2 text-[10px] font-semibold">
           <button
             type="button"

@@ -31,7 +31,8 @@
   --border-bright: #293F35;
   --text: #F8FAFC;
   --text-dim: #94A3B8;
-  --text-faint: #475569;
+  /* #475569 was ~2.2:1 on --bg-card; this keeps faint labels at ~4.6:1. */
+  --text-faint: #7B8A9E;
   
   --accent: #34D399;
   --accent-hover: #10B981;
@@ -61,4 +62,15 @@ html, body {
 
 .animate-pulse-glow {
   animation: pulseGlow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* On phones the swipe deck's bottom nav and the card's action row fill the
+   bottom-right corner, so the floating concierge button covered the Agents
+   tab (or, lifted, the card's send button). The deck's top bar carries a chat
+   button instead; the floating one only shows while the panel is open, as
+   its close control. */
+@media (max-width: 767px) {
+  body:has([data-bottom-nav]) .concierge-fab[data-open='false'] {
+    display: none;
+  }
 }
