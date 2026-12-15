@@ -8,6 +8,7 @@ import { useTheme } from 'next-themes';
 import type { Listing } from '@/lib/types';
 import PropertyCard from './PropertyCard';
 import ThemeToggle from './ThemeToggle';
+import { getEstateAgentProfile } from '@/lib/agent-directory';
 import {
   availabilityOf,
   catalogCities,
@@ -17,7 +18,7 @@ import {
   priceGbp,
   priceMyr,
   priceThb,
-  clusterOf,
+  similarListings,
   ttsLocaleOf,
   type AppLang,
   type ContactChannel,
@@ -29,7 +30,7 @@ const VOICE_KEY = 'movehome.voice.v1';
 const LANG_KEY = 'movehome.lang.v1';
 const CHANNEL_KEY = 'movehome.channel.v1';
 
-type Tab = 'explore' | 'saved' | 'viewings';
+type Tab = 'explore' | 'saved' | 'viewings' | 'agents';
 type Service = 'all' | 'long_term' | 'short_term' | 'sale';
 type Country = 'GB' | 'TH' | 'MY';
 type AvailabilityFilter = 'all' | 'now' | 'soon' | 'unavailable';
@@ -283,7 +284,7 @@ export default function PropertyDeck({
     const tokens = prompt.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return listings.filter((l) => {
       if (tab === 'saved') return saved.includes(l.raia_id);
-      if (tab === 'viewings') return false;
+      if (tab === 'viewings' || tab === 'agents') return false;
 
       // Buy, Rent and Stay never share a card: the feed is checked before anything else.
       if (feedOf(l) !== feed) return false;
@@ -317,6 +318,10 @@ export default function PropertyDeck({
   const safeIndex = Math.min(index, Math.max(0, stream.length - 1));
   const current = stream[safeIndex];
   const nextListing = stream[safeIndex + 1];
+  const similarDeck = useMemo(
+    () => (current ? similarListings(current, listings) : { listings: [], nearby: false }),
+    [current, listings]
+  );
 
   // A filter change invalidates the position in the stream.
   useEffect(() => {
@@ -395,12 +400,55 @@ export default function PropertyDeck({
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer, filterOpen, menuOpen, viewerOpen, safeIndex, stream.length]);
 
+  // A feed with no listings at all is a supply gap, not a filter problem:
+  // say so, and point at a feed that has homes in it.
+  const feedCounts = useMemo(() => {
+    const counts: Record<Feed, number> = { sales: 0, rentals: 0, stay: 0 };
+    for (const l of listings) {
+      const f = feedOf(l);
+      if (f) counts[f] += 1;
+    }
+    return counts;
+  }, [listings]);
+  const FEED_NOUN: Record<Feed, string> = { sales: 'homes for sale', rentals: 'rentals', stay: 'short stays' };
+  const FEED_LABEL: Record<Feed, string> = { sales: 'Buy', rentals: 'Rent', stay: 'Stay' };
+  const fallbackFeed = (['rentals', 'sales', 'stay'] as Feed[]).find((f) => f !== feed && feedCounts[f] > 0);
+
   const emptyCopy =
     tab === 'saved'
       ? ['No saved properties yet', 'Tap the heart on a card to keep it here.']
       : tab === 'viewings'
         ? ['No viewings booked yet', 'Book one from any card.']
-        : ['No properties match', 'Try removing a location or filter.'];
+        : feedCounts[feed] === 0
+          ? [
+              `No ${FEED_NOUN[feed]} listed yet`,
+              fallbackFeed
+                ? `Agencies are still adding ${FEED_NOUN[feed]}. Try ${FEED_LABEL[fallbackFeed]} in the meantime.`
+                : `Agencies are still adding ${FEED_NOUN[feed]}. Check back soon.`
+            ]
+          : activeCount > 0
+            ? ['No properties match', 'Try removing a location or filter.']
+            : ['No properties here yet', 'Try another country or check back soon.'];
+
+  // Agencies behind the listings in this deck, for the in-app Agents tab.
+  const agencies = useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; slug: string | null; logo: string | null; count: number }>();
+    for (const l of listings) {
+      if (!l.agent_id) continue;
+      const profile = getEstateAgentProfile(l.agent_id);
+      const key = profile?.agent_id ?? l.agent_id;
+      const entry = byId.get(key) ?? {
+        id: key,
+        name: profile?.name ?? l.agent_id,
+        slug: profile?.slug ?? null,
+        logo: l.agent_logo_url ?? profile?.logo_url ?? null,
+        count: 0
+      };
+      entry.count += 1;
+      byId.set(key, entry);
+    }
+    return [...byId.values()].sort((a, b) => b.count - a.count);
+  }, [listings]);
 
   const budgets = country === 'TH' ? BUDGETS_THB : country === 'MY' ? BUDGETS_MYR : BUDGETS_GBP;
 
@@ -505,9 +553,8 @@ export default function PropertyDeck({
             <PropertyCard
               key={current.raia_id}
               listing={current}
-              similar={listings.filter(
-                (l) => l.raia_id !== current.raia_id && clusterOf(l) === clusterOf(current)
-              )}
+              similar={similarDeck.listings}
+              similarNearby={similarDeck.nearby}
               saved={saved.includes(current.raia_id)}
               onToggleSave={toggleSave}
               onSave={() => swipe('save')}
@@ -527,10 +574,74 @@ export default function PropertyDeck({
                 if (i >= 0) go(i - safeIndex);
               }}
             />
+          ) : tab === 'agents' ? (
+            <section
+              aria-label="Agencies on MoveHome"
+              className="flex h-full flex-col overflow-y-auto rounded-[26px] border border-[var(--border)] bg-[var(--bg-card)] p-4"
+            >
+              <h2 className="text-sm font-bold">Agencies listing here</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-dim)]">
+                Every listing comes straight from the agency. Tap one to see all its homes.
+              </p>
+              <ul className="mt-3 space-y-2">
+                {agencies.map((a) => {
+                  const body = (
+                    <>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-elev)] text-xs font-bold text-[var(--text-dim)]">
+                        {a.logo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={a.logo} alt="" className="h-full w-full object-contain p-1" />
+                        ) : (
+                          a.name.slice(0, 2).toUpperCase()
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{a.name}</span>
+                        <span className="block text-[11px] text-[var(--text-dim)]">
+                          {a.count} listing{a.count === 1 ? '' : 's'} in this app
+                        </span>
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={a.id}>
+                      {a.slug ? (
+                        <a
+                          href={`/${a.slug}`}
+                          className="flex items-center gap-3 rounded-xl border border-[var(--border)] p-2.5 hover:bg-[var(--bg-card-hover)]"
+                        >
+                          {body}
+                        </a>
+                      ) : (
+                        <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] p-2.5">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {agencies.length === 0 && (
+                <p className="mt-3 text-xs text-[var(--text-faint)]">No agencies have live listings yet.</p>
+              )}
+              <a
+                href="https://movehome.org/registry"
+                className="mt-auto pt-4 text-xs font-semibold text-[var(--accent-hover)] hover:underline"
+              >
+                Full A2A agent registry ↗
+              </a>
+            </section>
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[26px] border border-dashed border-[var(--border)] p-8 text-center">
               <p className="text-sm font-semibold">{emptyCopy[0]}</p>
               <p className="text-xs text-[var(--text-faint)]">{emptyCopy[1]}</p>
+              {tab === 'explore' && feedCounts[feed] === 0 && fallbackFeed && (
+                <button
+                  type="button"
+                  onClick={() => pickFeed(fallbackFeed)}
+                  className="mt-2 rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
+                >
+                  Show {FEED_LABEL[fallbackFeed]}
+                </button>
+              )}
             </div>
           )}
 
@@ -606,10 +717,19 @@ export default function PropertyDeck({
             <CalendarIcon />
             Viewings
           </button>
-          <a href="/registry" className="flex flex-col items-center gap-1 text-[var(--text-faint)] hover:text-emerald-500">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('agents');
+              setIndex(0);
+            }}
+            className={`flex flex-col items-center gap-1 ${
+              tab === 'agents' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            }`}
+          >
             <ShieldIcon />
             Agents
-          </a>
+          </button>
         </div>
       </nav>
 

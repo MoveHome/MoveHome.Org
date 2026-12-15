@@ -35,6 +35,8 @@ import {
 interface Props {
   listing: Listing;
   similar?: Listing[];
+  /** False when `similar` falls back to the same city rather than the same area. */
+  similarNearby?: boolean;
   saved: boolean;
   onToggleSave: (id: string) => void;
   onSave: () => void;
@@ -74,6 +76,7 @@ function areaOf(l: Listing): string {
 export default function PropertyCard({
   listing,
   similar = [],
+  similarNearby = true,
   saved,
   onToggleSave,
   onSave,
@@ -416,7 +419,15 @@ export default function PropertyCard({
   }[availability];
 
   // Address obfuscation: display obfuscated public area strings (e.g. Fitzrovia, London E3). Never expose flat/door numbers.
-  const publicAreaLocation = [listing.suburb, listing.un_locode ? areaOf(listing) : null, listing.postcode_district].filter(Boolean).join(', ') || areaOf(listing);
+  // Parts are de-duplicated case-insensitively: suburb and area both resolve
+  // to the same outward code, which used to print "Bow, E3, E3".
+  const publicAreaLocation =
+    [listing.suburb, ...(listing.un_locode ? areaOf(listing).split(', ') : []), listing.postcode_district]
+      .map((part) => part?.trim())
+      .filter((part, i, all): part is string =>
+        Boolean(part) && all.findIndex((p) => p?.toLowerCase() === part!.toLowerCase()) === i
+      )
+      .join(', ') || areaOf(listing);
 
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     listing.latitude != null && listing.longitude != null
@@ -662,7 +673,7 @@ export default function PropertyCard({
             <Card title="Estate Agent &amp; Action Center">
               <div className="space-y-3">
                 {agentProfile ? (
-                  <div className="flex flex-col gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3">
+                  <div className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elev)] p-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         {(listing.agent_logo_url || agentProfile.logo_url) ? (
@@ -680,24 +691,26 @@ export default function PropertyCard({
                           </span>
                         )}
                         <div>
-                          <h4 className="text-xs font-bold text-white">{agentProfile.name}</h4>
-                          <p className="text-[11px] text-zinc-400">{agentProfile.business_address || 'Fitzrovia, London'}</p>
+                          <h4 className="text-xs font-bold text-[var(--text)]">{agentProfile.name}</h4>
+                          {agentProfile.business_address && (
+                            <p className="text-[11px] text-[var(--text-dim)]">{agentProfile.business_address}</p>
+                          )}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setAgentModalOpen(true)}
-                        className="rounded-lg border border-emerald-500/30 bg-emerald-950/60 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-900/60 transition"
+                        className="rounded-lg border border-[var(--border-bright)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-text)] hover:bg-[var(--bg-card-hover)] transition"
                       >
                         Profile ↗
                       </button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
                         ✓ Signed A2A Card
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--info-text)]">
                         ✓ Domain Verified
                       </span>
                     </div>
@@ -749,13 +762,13 @@ export default function PropertyCard({
                 href={mapsHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-block text-xs font-semibold text-emerald-300 underline"
+                className="mt-2 inline-block text-xs font-semibold text-[var(--accent-text)] underline"
               >
                 Open in Google Maps ↗
               </a>
             </Card>
 
-            {/* Ref pill positioned immediately BEFORE Similar Properties Nearby */}
+            {/* Ref pill positioned immediately BEFORE Similar Properties */}
             <div className="flex items-center gap-2 py-1">
               <span className="text-xs text-[var(--text-dim)] font-mono">
                 Ref: {listing.external_id ?? getCrmRef(listing)}
@@ -763,7 +776,7 @@ export default function PropertyCard({
             </div>
 
             {similar.length > 0 && (
-              <Card title="Similar Properties Nearby">
+              <Card title={similarNearby ? 'Similar Properties Nearby' : 'Similar Properties'}>
                 {similar.slice(0, 3).map((s) => (
                   <button
                     key={s.raia_id}

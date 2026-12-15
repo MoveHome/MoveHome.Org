@@ -1,5 +1,5 @@
 import type { Listing } from '@/lib/types';
-import { resolvedSuburbOf } from '@/lib/property-card';
+import { featureLabel, resolvedSuburbOf } from '@/lib/property-card';
 import AgentAttribution from './AgentAttribution';
 import ViewingRequestModal from './ViewingRequestModal';
 
@@ -77,7 +77,7 @@ export default function PropertyDetail({
               <h2 className="text-lg font-semibold mt-8 mb-2">Features</h2>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                 {listing.features.map((f) => (
-                  <li key={f} className="text-slate-700">· {f.replace(/_/g, ' ')}</li>
+                  <li key={f} className="text-slate-700">· {featureLabel(f)}</li>
                 ))}
               </ul>
             </>

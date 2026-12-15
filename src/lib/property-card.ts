@@ -260,6 +260,63 @@ export function priceMyr(l: Listing): number | null {
   return gbp != null ? Math.round(gbp * 5.6) : null;
 }
 
+// Feeds store features as codes ("WASHING_MACHINE"); prose reads them as
+// words ("washing machine"). Mixed-case labels ("Wi-Fi") keep their casing.
+export function featureLabel(f: string): string {
+  const words = f.replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return words === words.toUpperCase() ? words.toLowerCase() : words;
+}
+
+function outwardArea(district: string | null | undefined): string | null {
+  return district?.trim().toUpperCase().match(/^([A-Z]{1,2})\d/)?.[1] ?? null;
+}
+
+/**
+ * Listings to show under "Similar properties". Same feed (a rental never
+ * suggests a sale), ranked by how close the place is — same postcode
+ * district or suburb, then same postcode area (E, SW…) — then by matching
+ * bedrooms and price. When nothing shares the area, falls back to the same
+ * UN/LOCODE city and reports `nearby: false` so the card can say so.
+ */
+export function similarListings(
+  current: Listing,
+  pool: Listing[],
+  limit = 3
+): { listings: Listing[]; nearby: boolean } {
+  const feed = feedOf(current);
+  const district = current.postcode_district?.trim().toUpperCase() || null;
+  const area = outwardArea(district);
+  const suburb = resolvedSuburbOf(current)?.toLowerCase() || null;
+  const locode = current.un_locode?.trim().toUpperCase() || null;
+  const price = priceGbp(current);
+
+  const scored: { l: Listing; place: number; beds: number; gap: number }[] = [];
+  for (const l of pool) {
+    if (l.raia_id === current.raia_id || feedOf(l) !== feed) continue;
+    const d = l.postcode_district?.trim().toUpperCase() || null;
+    let place = 0;
+    if ((district && d === district) || (suburb && resolvedSuburbOf(l)?.toLowerCase() === suburb)) place = 3;
+    else if (area && outwardArea(d) === area) place = 2;
+    else if (locode && l.un_locode?.trim().toUpperCase() === locode) place = 1;
+    if (!place) continue;
+    const other = priceGbp(l);
+    scored.push({
+      l,
+      place,
+      beds: current.bedrooms != null && l.bedrooms === current.bedrooms ? 1 : 0,
+      gap: price != null && other != null ? Math.abs(other - price) : Number.POSITIVE_INFINITY
+    });
+  }
+
+  const nearby = scored.some((s) => s.place >= 2);
+  const listings = scored
+    .filter((s) => (nearby ? s.place >= 2 : true))
+    .sort((a, b) => b.place - a.place || b.beds - a.beds || a.gap - b.gap)
+    .slice(0, limit)
+    .map((s) => s.l);
+  return { listings, nearby };
+}
+
 export type ClusterId = 'all' | 'bkk' | 'lon' | 'other';
 
 export const CLUSTER_PILLS: { id: ClusterId; label: string }[] = [
@@ -615,7 +672,7 @@ export function buildPropertyDescriptionWithCta(
 
     const highlights: string[] = [];
     if (l.features && l.features.length > 0) {
-      highlights.push(l.features.slice(0, 3).join(', '));
+      highlights.push(l.features.slice(0, 3).map(featureLabel).join(', '));
     }
     if (l.furnishing) {
       highlights.push(l.furnishing.replace(/_/g, ' '));
