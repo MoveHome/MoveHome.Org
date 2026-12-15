@@ -29,7 +29,15 @@ export default async function WebappPage() {
   const reqHeaders = await headers();
   const ipCountry = reqHeaders.get('x-vercel-ip-country');
   const defaultCountry = resolveDefaultCountry(ipCountry);
-  const { results } = await searchListings({ limit: 200 });
+  // One query per feed: a single "latest 200" query let a busy feed (rentals)
+  // push every sale or short stay out of the deck. The DB allows exactly these
+  // three service types (0003_external_raia_listings.sql).
+  const feeds = await Promise.all(
+    (['long_term', 'sale', 'short_term'] as const).map((service_type) =>
+      searchListings({ service_type, limit: 200 })
+    )
+  );
+  const results = feeds.flatMap((f) => f.results);
   return (
     <>
       <h1 className="sr-only">Homes to rent, buy or stay, direct from agencies</h1>

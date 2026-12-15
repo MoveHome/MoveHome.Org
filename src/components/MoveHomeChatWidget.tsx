@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import movehomeKb from '@/lib/movehome-kb.json';
 import { parsePropertyQuery, type ConciergeResult } from '@/lib/concierge-search';
+import { OPEN_CONCIERGE_EVENT } from '@/lib/concierge-events';
 
 export interface KbItem {
   id: string;
@@ -374,6 +375,16 @@ export function MoveHomeChatWidget() {
     }
   };
 
+  // Other surfaces (the swipe deck's phone top bar) open the panel by event,
+  // so they need no import of this widget's state.
+  const openRef = useRef(handleOpen);
+  openRef.current = handleOpen;
+  useEffect(() => {
+    const onOpen = () => openRef.current();
+    window.addEventListener(OPEN_CONCIERGE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CONCIERGE_EVENT, onOpen);
+  }, []);
+
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -424,7 +435,8 @@ export function MoveHomeChatWidget() {
       <button
         onClick={open ? () => setOpen(false) : handleOpen}
         aria-label={strings.title}
-        className="fixed bottom-6 right-6 z-50 flex items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-xl transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-[var(--accent-hover)] p-3 sm:h-12 sm:px-4 text-xs font-mono font-medium tracking-wide"
+        data-open={open ? 'true' : 'false'}
+        className="concierge-fab fixed bottom-6 right-6 z-50 flex items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-xl transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-[var(--accent-hover)] p-3 sm:h-12 sm:px-4 text-xs font-mono font-medium tracking-wide"
       >
         {open ? (
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -484,6 +496,16 @@ export function MoveHomeChatWidget() {
                   {l}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close concierge"
+                className="ml-1 flex h-6 w-6 items-center justify-center rounded-full text-emerald-100 hover:bg-white/20 hover:text-white"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -654,7 +676,7 @@ export function MoveHomeChatWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={strings.placeholder}
                 maxLength={1000}
-                className="flex-1 rounded-md border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
+                className="flex-1 rounded-md border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-base sm:text-xs text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]"
               />
               <button
                 type="submit"
