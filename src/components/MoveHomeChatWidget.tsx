@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import movehomeKb from '@/lib/movehome-kb.json';
+import { parsePropertyQuery, type ConciergeResult } from '@/lib/concierge-search';
 
 export interface KbItem {
   id: string;
@@ -29,6 +30,8 @@ interface ChatMessage {
   role: 'visitor' | 'assistant';
   content: string;
   timestamp: number;
+  /** Listings returned by a concierge search, shown as tappable cards. */
+  results?: ConciergeResult[];
 }
 
 interface UiStrings {
@@ -48,6 +51,11 @@ interface UiStrings {
   submitting: string;
   success: string;
   cancel: string;
+  searching: string;
+  found: (shown: number, total: number) => string;
+  noneFound: string;
+  searchFailed: string;
+  browseAll: string;
 }
 
 const UI_STRINGS: Record<SupportedLang, UiStrings> = {
@@ -57,7 +65,7 @@ const UI_STRINGS: Record<SupportedLang, UiStrings> = {
     placeholder: 'Ask about listings, agent feeds, fees, or AI search...',
     send: 'Send',
     topicsHeader: 'Suggested Topics',
-    noResult: 'Sorry, I can only answer questions regarding MoveHome.org property search, non-profit mission, and agent listings.',
+    noResult: 'I can search live listings or answer questions about MoveHome.org. Try something like "2 bed flat in east London under £2,600".',
     welcome: 'Welcome to MoveHome.org Concierge! How can I help you today with home search or agent listings?',
     askHuman: 'Contact Team / Send Enquiry',
     contactTitle: 'Contact MoveHome.org Team',
@@ -68,6 +76,11 @@ const UI_STRINGS: Record<SupportedLang, UiStrings> = {
     submitting: 'Sending...',
     success: 'Thank you! Our team will get back to you shortly.',
     cancel: 'Cancel',
+    searching: 'Searching live listings…',
+    found: (shown, total) => (total > shown ? `Here are ${shown} of ${total} matching listings:` : `Found ${total} matching listing${total === 1 ? '' : 's'}:`),
+    noneFound: 'No live listings match that yet. Try a wider area or budget, or browse every listing.',
+    searchFailed: 'Search is unavailable right now. Please try again, or browse every listing.',
+    browseAll: 'Browse all listings',
   },
   th: {
     title: 'MoveHome Concierge',
@@ -86,6 +99,11 @@ const UI_STRINGS: Record<SupportedLang, UiStrings> = {
     submitting: 'กำลังส่ง...',
     success: 'ขอบคุณ! ทีมงานของเราจะติดต่อกลับโดยเร็วที่สุด',
     cancel: 'ยกเลิก',
+    searching: 'กำลังค้นหารายการ…',
+    found: (shown, total) => `พบ ${total} รายการที่ตรงกัน${total > shown ? ` (แสดง ${shown})` : ''}:`,
+    noneFound: 'ยังไม่มีรายการที่ตรงกัน ลองขยายพื้นที่หรืองบประมาณ หรือดูรายการทั้งหมด',
+    searchFailed: 'ระบบค้นหาไม่พร้อมใช้งานในขณะนี้ โปรดลองอีกครั้ง',
+    browseAll: 'ดูรายการทั้งหมด',
   },
   ja: {
     title: 'MoveHome Concierge',
@@ -104,6 +122,11 @@ const UI_STRINGS: Record<SupportedLang, UiStrings> = {
     submitting: '送信中...',
     success: 'ありがとうございます。確認の上、ご連絡いたします。',
     cancel: 'キャンセル',
+    searching: '物件を検索しています…',
+    found: (shown, total) => `${total}件の物件が見つかりました${total > shown ? `（${shown}件を表示）` : ''}：`,
+    noneFound: '条件に合う物件はまだありません。エリアや予算を広げるか、すべての物件をご覧ください。',
+    searchFailed: '現在検索できません。もう一度お試しください。',
+    browseAll: 'すべての物件を見る',
   },
   ms: {
     title: 'MoveHome Concierge',
@@ -122,6 +145,11 @@ const UI_STRINGS: Record<SupportedLang, UiStrings> = {
     submitting: 'Menghantar...',
     success: 'Terima kasih! Pasukan kami akan menghubungi anda sebentar lagi.',
     cancel: 'Batal',
+    searching: 'Mencari senarai…',
+    found: (shown, total) => `${total} senarai sepadan ditemui${total > shown ? ` (memaparkan ${shown})` : ''}:`,
+    noneFound: 'Belum ada senarai yang sepadan. Cuba kawasan atau bajet yang lebih luas, atau lihat semua senarai.',
+    searchFailed: 'Carian tidak tersedia sekarang. Sila cuba lagi.',
+    browseAll: 'Lihat semua senarai',
   },
 };
 
@@ -258,6 +286,7 @@ export function MoveHomeChatWidget() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ success: boolean; msg: string } | null>(null);
+  const [searching, setSearching] = useState(false);
 
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -274,45 +303,46 @@ export function MoveHomeChatWidget() {
     }
   }, [open]);
 
+  const addAssistant = useCallback((content: string, results?: ConciergeResult[]) => {
+    setMessages((prev) => [
+      ...prev,
+      { id: generateId(), role: 'assistant', content, timestamp: Date.now(), results },
+    ]);
+  }, []);
+
   const handleSend = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const q = text.trim();
-      if (!q) return;
+      if (!q || searching) return;
 
-      const userMsg: ChatMessage = {
-        id: generateId(),
-        role: 'visitor',
-        content: q,
-        timestamp: Date.now(),
-      };
-
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages((prev) => [...prev, { id: generateId(), role: 'visitor', content: q, timestamp: Date.now() }]);
       setInput('');
 
-      const match = scoreKbQuery(q, movehomeKb as KbItem[], lang);
-      if (match) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: generateId(),
-            role: 'assistant',
-            content: match.item.answer,
-            timestamp: Date.now(),
-          },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: generateId(),
-            role: 'assistant',
-            content: strings.noResult,
-            timestamp: Date.now(),
-          },
-        ]);
+      // A concrete property request goes to the live listing search; questions
+      // about the service are answered from the FAQ.
+      if (parsePropertyQuery(q)) {
+        setSearching(true);
+        try {
+          const res = await fetch(`/api/concierge/search?q=${encodeURIComponent(q)}`);
+          if (!res.ok) throw new Error(String(res.status));
+          const data = (await res.json()) as { search: boolean; total?: number; results?: ConciergeResult[] };
+          if (data.search) {
+            const results = data.results ?? [];
+            addAssistant(results.length ? strings.found(results.length, data.total ?? results.length) : strings.noneFound, results);
+            return;
+          }
+        } catch {
+          addAssistant(strings.searchFailed, []);
+          return;
+        } finally {
+          setSearching(false);
+        }
       }
+
+      const match = scoreKbQuery(q, movehomeKb as KbItem[], lang);
+      addAssistant(match ? match.item.answer : strings.noResult);
     },
-    [strings.noResult]
+    [addAssistant, lang, searching, strings]
   );
 
   const handleTopicClick = useCallback((item: KbItem) => {
@@ -413,7 +443,7 @@ export function MoveHomeChatWidget() {
             </span>
             <span className="hidden sm:inline-flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-              <span>● AI Concierge</span>
+              <span>AI Concierge</span>
             </span>
           </>
         )}
@@ -470,8 +500,41 @@ export function MoveHomeChatWidget() {
                 >
                   {msg.content}
                 </div>
+                {msg.results && (
+                  <div className="mt-2 w-[88%] space-y-1.5">
+                    {msg.results.map((r) => (
+                      <a
+                        key={r.raia_id}
+                        href={r.url}
+                        className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-1.5 hover:bg-[var(--bg-card-hover)] transition-colors"
+                      >
+                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[var(--bg-elev)]">
+                          {r.image && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={r.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11px] font-semibold text-[var(--text)]">{r.title}</span>
+                          <span className="block text-[11px] font-bold text-[var(--accent-hover)]">{r.price}</span>
+                        </span>
+                      </a>
+                    ))}
+                    <a href="/search" className="block px-1 text-[11px] font-medium text-[var(--accent-hover)] hover:underline">
+                      {strings.browseAll} →
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
+
+            {searching && (
+              <div className="flex items-start" role="status" aria-live="polite">
+                <div className="rounded-2xl rounded-bl-none border border-[var(--border)] bg-[var(--bg-elev)] px-3.5 py-2.5 text-xs text-[var(--text-dim)]">
+                  {strings.searching}
+                </div>
+              </div>
+            )}
 
             {/* Suggested Topic Chips */}
             {messages.length <= 2 && (
@@ -580,7 +643,7 @@ export function MoveHomeChatWidget() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleSend(input);
+                void handleSend(input);
               }}
               className="flex items-center gap-2"
             >
@@ -595,7 +658,7 @@ export function MoveHomeChatWidget() {
               />
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || searching}
                 className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-40"
               >
                 {strings.send}

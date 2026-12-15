@@ -17,6 +17,9 @@
   --accent-hover: #059669;
   --tint-light: #D1FAE5;
   --tint-lightest: #ECFDF5;
+  /* Text-weight accents that keep 4.5:1 contrast on cards in each theme. */
+  --accent-text: #047857;
+  --info-text: #0369A1;
 }
 
 .dark {
@@ -34,6 +37,8 @@
   --accent-hover: #10B981;
   --tint-light: rgba(52, 211, 153, 0.15);
   --tint-lightest: rgba(52, 211, 153, 0.05);
+  --accent-text: #6EE7B7;
+  --info-text: #7DD3FC;
 }
 
 html, body {

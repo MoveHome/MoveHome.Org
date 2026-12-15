@@ -31,6 +31,7 @@ export type EndpointGroup =
   | 'health'
   | 'a2a'
   | 'enquiry.write'
+  | 'concierge.search'
   | 'registry.read'
   | 'registry.write';
 
