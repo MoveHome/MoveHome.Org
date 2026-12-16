@@ -422,6 +422,15 @@ function credentialsFor(agent) {
 
 // ─── Registry helpers ──────────────────────────────────────────────────────
 
+function isReservedTestHost(urlStr) {
+  try {
+    const { hostname } = new URL(urlStr);
+    return /\.(example|test|invalid|localhost)$/i.test(hostname) || hostname === "localhost";
+  } catch {
+    return false;
+  }
+}
+
 async function fetchApprovedAgents() {
   let q = db().from("tbl_raia_agent_registry")
     .select("agent_id, agent_card_url, last_crawled_at, last_crawl_status, listing_count_last, jurisdictions")
@@ -688,6 +697,10 @@ async function main() {
   };
 
   for (const agent of candidates) {
+    if (isReservedTestHost(agent.agent_card_url)) {
+      warn(`skipping synthetic test agent ${agent.agent_id} (${agent.agent_card_url})`);
+      continue;
+    }
     info(`-- ${agent.agent_id} (${agent.agent_card_url})`);
     let summary;
     try {
@@ -736,7 +749,7 @@ async function main() {
   return 0;
 }
 
-module.exports = { buildSearchRequest, extractItems, collectSearchPages, isJsonRpcCard, jsonRpcEndpoint, validateAgentCard, upsertListing, setClient, crawlAgent, setFetch };
+module.exports = { buildSearchRequest, extractItems, collectSearchPages, isJsonRpcCard, jsonRpcEndpoint, validateAgentCard, upsertListing, setClient, crawlAgent, setFetch, isReservedTestHost };
 
 if (require.main === module) {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
