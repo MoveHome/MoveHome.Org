@@ -17,7 +17,9 @@ import {
   availabilityOf,
   mediaSlidesOf,
   priceLabel,
+  isTextEntry,
   resolvedSuburbOf,
+  serviceLabel,
   specGroups,
   statusLabel,
   titleOf,
@@ -139,8 +141,7 @@ export default function PropertyCard({
   useEffect(() => {
     if (drawer || !keysEnabled || agentModalOpen || viewer) return;
     function onKey(e: KeyboardEvent) {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (isTextEntry(e.target)) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         next();
@@ -153,15 +154,22 @@ export default function PropertyCard({
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer, keysEnabled, slides.length, agentModalOpen, viewer]);
 
-  // Escape is the keyboard exit from the immersive 360/YouTube viewer.
+  // Escape closes the top layer only: viewer, then agent card, then the
+  // viewing sheet, then the details drawer. The deck's menu and filter sheet
+  // sit above the card, so while they are open (keysEnabled false) the deck
+  // owns Escape; the viewer reports itself through onViewerChange.
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer && !(keysEnabled && (agentModalOpen || sheet || drawer))) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') openViewer(null);
+      if (e.key !== 'Escape') return;
+      if (viewer) openViewer(null);
+      else if (agentModalOpen) setAgentModalOpen(false);
+      else if (sheet) setSheet(false);
+      else if (drawer) onDrawerChange(false);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewer]);
+  }, [viewer, keysEnabled, agentModalOpen, sheet, drawer, onDrawerChange]);
 
   // Nothing keeps talking after the card leaves: abort the fetch, kill the audio and drop browser voice.
   const stopNarration = useCallback(() => {
@@ -739,7 +747,7 @@ export default function PropertyCard({
 
             <Card title="Lease &amp; Availability">
               <div className="flex flex-wrap gap-1.5">
-                <Chip>{listing.service_type.replace(/_/g, ' ')}</Chip>
+                <Chip>{serviceLabel(listing)}</Chip>
                 <Chip>{statusLabel(listing)}</Chip>
                 {specGroups(listing).map((s) => (
                   <Chip key={s}>{s}</Chip>
@@ -1059,6 +1067,9 @@ function ViewingSheet({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Book a viewing"
         className="w-full rounded-t-3xl border-t border-[var(--border-bright)] bg-[var(--bg-card)] p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -1070,6 +1081,7 @@ function ViewingSheet({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="rounded-full p-1 text-[var(--text-dim)] hover:text-[var(--text)]"
           >
             ✕

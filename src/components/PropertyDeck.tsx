@@ -23,6 +23,8 @@ import {
   ttsLocaleOf,
   type AppLang,
   type ContactChannel,
+  isActivatable,
+  isTextEntry,
   type Feed
 } from '@/lib/property-card';
 
@@ -385,21 +387,35 @@ export default function PropertyDeck({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (drawer || filterOpen || menuOpen || viewerOpen) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (isTextEntry(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         go(-1);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         go(1);
-      } else if (e.key === 'i' || e.key === 'Enter') {
+      } else if ((e.key === 'i' || e.key === 'Enter') && current && !isActivatable(e.target)) {
+        // Enter on a focused button is that button's own click; it must not
+        // also open the drawer behind it.
         setDrawer(true);
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [drawer, filterOpen, menuOpen, viewerOpen, safeIndex, stream.length]);
+  }, [drawer, filterOpen, menuOpen, viewerOpen, safeIndex, stream.length, current]);
+
+  // Escape closes the deck's own overlays, menu first as it sits on top. The
+  // card handles its drawer, sheets and viewer once these are shut.
+  useEffect(() => {
+    if (!menuOpen && !filterOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      if (menuOpen) setMenuOpen(false);
+      else setFilterOpen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen, filterOpen]);
 
   // A feed with no listings at all is a supply gap, not a filter problem:
   // say so, and point at a feed that has homes in it.
@@ -460,7 +476,7 @@ export default function PropertyDeck({
         {/* Desktop nav (≥768px): hamburger + Home · Agents · Charter · Terms + feed + Filter */}
         <div className="mx-auto hidden md:flex w-full max-w-[680px] items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} />
+            <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} onClose={() => setMenuOpen(false)} />
             <div className="flex items-center gap-4 text-sm font-semibold text-[var(--text-dim)]">
               <a href="https://movehome.org/" className="hover:text-emerald-500 transition-colors">Home</a>
               <a href="https://movehome.org/registry" className="hover:text-emerald-500 transition-colors">Agents</a>
@@ -494,7 +510,7 @@ export default function PropertyDeck({
 
         {/* Mobile nav (<768px): hamburger + feed + filter */}
         <div className="mx-auto flex md:hidden w-full max-w-[420px] items-center justify-between gap-2 relative">
-          <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} />
+          <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} onClose={() => setMenuOpen(false)} />
 
           <FeedTabs feed={feed} onChange={pickFeed} />
 
@@ -664,7 +680,8 @@ export default function PropertyDeck({
             </div>
           )}
 
-          {/* Desktop prev/next rail, outside the card */}
+          {/* Desktop prev/next rail, outside the card; only beside a card. */}
+          {current && (
           <div className="pointer-events-none absolute -right-14 inset-y-0 hidden flex-col items-center justify-center gap-3 md:flex">
             <button
               type="button"
@@ -683,6 +700,7 @@ export default function PropertyDeck({
               <ChevronIcon />
             </button>
           </div>
+          )}
         </div>
       </main>
 
@@ -1051,9 +1069,23 @@ function MenuIcon() {
 
 // Hamburger + dropdown, rendered in both the mobile and desktop nav bars so
 // Home (About) / Terms / Privacy / Connect stay reachable at every width.
-function NavMenu({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+function NavMenu({ open, onToggle, onClose }: { open: boolean; onToggle: () => void; onClose: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // A dropdown closes when the user clicks or taps anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: PointerEvent) {
+      const root = rootRef.current;
+      // The deck renders a desktop and a mobile copy; the hidden one
+      // (display:none, no client rects) must not close the visible one.
+      if (!root || root.getClientRects().length === 0) return;
+      if (!root.contains(e.target as Node)) onClose();
+    }
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [open, onClose]);
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         onClick={onToggle}

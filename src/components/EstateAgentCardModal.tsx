@@ -61,6 +61,9 @@ export default function EstateAgentCardModal({ agentId, open, onClose, onFilterB
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${profile.name} agency card`}
         className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090b] text-zinc-100 shadow-2xl transition-all"
         onClick={(e) => e.stopPropagation()}
       >

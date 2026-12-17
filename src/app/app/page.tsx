@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: APP_DESCRIPTION,
   alternates: { canonical: APP_URL },
   openGraph: { title: APP_TITLE, description: APP_DESCRIPTION, url: APP_URL, siteName: 'MoveHome.org', type: 'website' },
-  twitter: { card: 'summary', title: APP_TITLE, description: APP_DESCRIPTION }
+  twitter: { card: 'summary_large_image', title: APP_TITLE, description: APP_DESCRIPTION }
 };
 
 // The swipe/reel webapp. Canonical home is app.movehome.org (application.

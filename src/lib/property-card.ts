@@ -193,6 +193,38 @@ export function statusLabel(l: Listing, now: Date = new Date()): string {
     : `Available ${formatAvailabilityDate(l, d)}`;
 }
 
+const SERVICE_LABELS: Record<string, string> = {
+  long_term: 'Long-term let',
+  short_term: 'Short let',
+  sale: 'For sale'
+};
+
+/** The listing's deal type in words, never the raw DB code ("long term"). */
+export function serviceLabel(l: Pick<Listing, 'service_type'>): string {
+  const code = String(l.service_type ?? '');
+  return SERVICE_LABELS[code] ?? code.replace(/_/g, ' ');
+}
+
+/** A field the user is typing in: every deck key belongs to it. */
+export function isTextEntry(el: EventTarget | null): boolean {
+  if (!el || typeof (el as HTMLElement).tagName !== 'string') return false;
+  const node = el as HTMLElement;
+  return node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || node.tagName === 'SELECT' || node.isContentEditable === true;
+}
+
+/**
+ * A control that Enter/Space already activates. A global Enter shortcut must
+ * leave these alone, or pressing Enter on Save also opens the details drawer.
+ */
+export function isActivatable(el: EventTarget | null): boolean {
+  if (isTextEntry(el)) return true;
+  const node = el as HTMLElement | null;
+  if (!node || typeof node.tagName !== 'string') return false;
+  if (node.tagName === 'BUTTON' || node.tagName === 'A' || node.tagName === 'SUMMARY') return true;
+  const role = node.getAttribute?.('role');
+  return role === 'button' || role === 'link' || role === 'menuitem' || role === 'tab';
+}
+
 export function countryOf(l: Listing): CatalogCountry | null {
   const locode = (l.un_locode ?? '').toUpperCase();
   // UN/LOCODE prefix wins: a GBLON listing priced in MYR is still a UK property.
