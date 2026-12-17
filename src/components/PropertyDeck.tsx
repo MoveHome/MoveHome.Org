@@ -16,6 +16,7 @@ import {
   catalogCities,
   countryOf,
   feedOf,
+  heroPhotoOf,
   locationsOf,
   priceGbp,
   priceMyr,
@@ -473,7 +474,21 @@ export default function PropertyDeck({
   const budgets = country === 'TH' ? BUDGETS_THB : country === 'MY' ? BUDGETS_MYR : BUDGETS_GBP;
 
   return (
-    <div className="flex h-[100dvh] w-full flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="relative flex h-[100dvh] w-full flex-col bg-[var(--bg)] text-[var(--text)]">
+      {/* Ambient backdrop: the current home's photo, blurred, fills the empty
+          space beside the card on wider screens. Keyed so each home fades in. */}
+      {current && heroPhotoOf(current) && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden md:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={current.raia_id}
+            src={heroPhotoOf(current) as string}
+            alt=""
+            className="mh-backdrop absolute inset-0 h-full w-full scale-125 object-cover blur-3xl saturate-150"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_10%,var(--bg)_88%)]" />
+        </div>
+      )}
       {/* Top bar */}
       <header className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--bg-elev)] px-3 pb-2 pt-3">
         {/* Desktop nav (≥768px): hamburger + Home · Agents · Charter · Terms + feed + Filter */}
@@ -556,7 +571,7 @@ export default function PropertyDeck({
       </header>
 
       {/* Deck viewport: full height on mobile, 375–420px card column on desktop */}
-      <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col px-3 pb-2 pt-1 min-h-0">
+      <main className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col px-3 pb-2 pt-1 min-h-0">
         <div className="relative flex-1 min-h-0">
           {/* Peeking Next Property Card (Deck Stack Depth) */}
           {nextListing && (
@@ -668,9 +683,24 @@ export default function PropertyDeck({
               </a>
             </section>
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[26px] border border-dashed border-[var(--border)] p-8 text-center">
-              <p className="text-sm font-semibold">{emptyCopy[0]}</p>
-              <p className="text-xs text-[var(--text-faint)]">{emptyCopy[1]}</p>
+            <div className="mh-rise flex h-full flex-col items-center justify-center gap-2 rounded-[26px] border border-[var(--border)] bg-[var(--bg-card)] p-8 text-center shadow-xl backdrop-blur">
+              <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/20">
+                {tab === 'saved' ? <HeartNavIcon active={false} /> : tab === 'viewings' ? <CalendarIcon /> : <PlayCircleIcon />}
+              </span>
+              <p className="text-base font-bold [text-wrap:balance]">{emptyCopy[0]}</p>
+              <p className="max-w-[260px] text-xs text-[var(--text-dim)] [text-wrap:pretty]">{emptyCopy[1]}</p>
+              {(tab === 'saved' || tab === 'viewings') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('explore');
+                    setIndex(0);
+                  }}
+                  className="mt-3 rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-[transform,background-color] duration-150 hover:bg-emerald-500 active:scale-[0.96]"
+                >
+                  Browse homes
+                </button>
+              )}
               {tab === 'explore' && feedCounts[feed] === 0 && fallbackFeed && (
                 <button
                   type="button"
@@ -708,7 +738,7 @@ export default function PropertyDeck({
       </main>
 
       {/* Bottom navigation */}
-      <nav data-bottom-nav className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
+      <nav data-bottom-nav className="relative z-10 shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
         <div className="mx-auto grid w-full max-w-[420px] grid-cols-4 py-2 text-[10px] font-semibold">
           <button
             type="button"
@@ -716,11 +746,11 @@ export default function PropertyDeck({
               setTab('explore');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'explore' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'explore' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <PlayCircleIcon />
+            <NavPill on={tab === 'explore'}><PlayCircleIcon /></NavPill>
             Reels
           </button>
           <button
@@ -729,17 +759,17 @@ export default function PropertyDeck({
               setTab('saved');
               setIndex(0);
             }}
-            className={`relative flex flex-col items-center gap-1 ${
-              tab === 'saved' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`relative flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'saved' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <HeartNavIcon active={tab === 'saved'} />
+            <NavPill on={tab === 'saved'}><HeartNavIcon active={tab === 'saved'} /></NavPill>
             <div className="flex flex-col items-center">
               <span>Saved</span>
               <span className="text-[9px] font-normal text-[var(--text-faint)] -mt-0.5">Saved on this device</span>
             </div>
             {saved.length > 0 && (
-              <span className="absolute left-1/2 top-0 ml-2.5 rounded-full bg-red-500 px-1.5 text-[9px] leading-4 text-white">
+              <span className="absolute left-1/2 top-0 ml-3 rounded-full bg-red-500 px-1.5 text-[9px] font-bold leading-4 tabular-nums text-white shadow-sm ring-2 ring-[var(--bg-elev)]">
                 {saved.length}
               </span>
             )}
@@ -750,11 +780,11 @@ export default function PropertyDeck({
               setTab('viewings');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'viewings' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'viewings' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <CalendarIcon />
+            <NavPill on={tab === 'viewings'}><CalendarIcon /></NavPill>
             Viewings
           </button>
           <button
@@ -763,11 +793,11 @@ export default function PropertyDeck({
               setTab('agents');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'agents' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'agents' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <ShieldIcon />
+            <NavPill on={tab === 'agents'}><ShieldIcon /></NavPill>
             Agents
           </button>
         </div>
@@ -1047,6 +1077,19 @@ function PillRow({
 }
 
 // ── Icons ─────────────────────────────────────────────────────────────────
+
+/** Bottom-nav icon with a soft pill behind it when its tab is active. */
+function NavPill({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
+        on ? 'bg-emerald-500/15' : 'bg-transparent'
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
 
 function svgProps(size = 20) {
   return {

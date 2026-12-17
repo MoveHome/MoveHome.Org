@@ -16,6 +16,8 @@ import { getCrmRef } from '@/lib/agent-routing';
 import {
   buildPropertyDescriptionWithCta,
   availabilityOf,
+  cardFacts,
+  heroPhotoOf,
   mediaSlidesOf,
   priceLabel,
   isTextEntry,
@@ -68,10 +70,7 @@ type Viewer = { kind: 'tour360' | 'youtube'; url: string };
 const SILENT_WAV =
   'data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA';
 
-const heroPhoto = (l: Listing) =>
-  [l.photo_url, l.featured_image_url, ...l.photos.map((p) => p.url)].find(
-    (u) => u && u !== l.floor_plan_url
-  ) ?? null;
+const heroPhoto = heroPhotoOf;
 
 function areaOf(l: Listing): string {
   return [resolvedSuburbOf(l), l.postcode_district ?? l.postcode_full].filter(Boolean).join(', ') || 'the area';
@@ -448,7 +447,9 @@ export default function PropertyCard({
   return (
     <article
       style={{ transform: cardTransform, transition: cardTransition }}
-      className={`relative h-full w-full select-none overflow-hidden rounded-[26px] bg-[var(--bg-card)] text-[var(--text)] shadow-2xl ${
+      className={`relative h-full w-full select-none overflow-hidden rounded-[26px] bg-[var(--bg-card)] text-[var(--text)] shadow-2xl ring-1 ring-[var(--border)] ${
+        keysEnabled ? 'mh-card-in' : ''
+      } ${
         showSaveBadge ? 'ring-4 ring-emerald-500/80 shadow-emerald-500/20' : ''
       } ${showPassBadge ? 'ring-4 ring-rose-500/80 shadow-rose-500/20' : ''}`}
     >
@@ -598,17 +599,18 @@ export default function PropertyCard({
         )}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-4 pt-28">
-        <div className="mt-2 text-[26px] font-extrabold leading-none tracking-tight text-white">
+        <div className="mt-2 text-[28px] font-extrabold leading-none tracking-tight tabular-nums text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.45)]">
           {priceLabel(listing)}
         </div>
-        <div className="mt-1 text-sm font-semibold text-zinc-200">{titleOf(listing)}</div>
+        <div className="mt-1.5 text-sm font-semibold text-zinc-100 [text-wrap:balance]">{titleOf(listing)}</div>
+        <CardFactRow listing={listing} agency={agentProfile?.name ?? null} />
 
         {/* 5 standard action circles */}
         <div className="pointer-events-auto mt-4 flex items-center justify-center gap-3">
           <Action label="Undo" onClick={onUndo} size={44}>
             <UndoIcon />
           </Action>
-          <Action label="Pass" onClick={handlePassAction} size={56}>
+          <Action label="Pass" onClick={handlePassAction} size={56} tone="pass">
             <PassIcon />
           </Action>
           <Action
@@ -628,8 +630,12 @@ export default function PropertyCard({
             onClick={handleSaveAction}
             size={56}
             active={saved}
+            tone="save"
           >
-            <HeartIcon filled={saved} />
+            {/* Keyed so the pop replays each time the heart fills. */}
+            <span key={saved ? 'on' : 'off'} className={saved ? 'mh-pop' : 'inline-flex'}>
+              <HeartIcon filled={saved} />
+            </span>
           </Action>
           <Action label="Book Viewing" onClick={() => setSheet(true)} size={44}>
             <PlaneIcon />
@@ -642,7 +648,7 @@ export default function PropertyCard({
       {/* ── State 2: expanded description drawer ─────────────────────── */}
       {drawer && (
         <div className="absolute inset-0 z-30 flex flex-col overflow-y-auto bg-[var(--bg)] text-[var(--text)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-[var(--bg)]/95 px-4 py-3 backdrop-blur">
+          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 shadow-sm">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">
                 {priceLabel(listing)} · {titleOf(listing)}
@@ -961,26 +967,96 @@ function Action({
   onClick,
   size,
   active = false,
+  tone,
   children
 }: {
   label: string;
   onClick: () => void;
   size: number;
   active?: boolean;
+  tone?: 'save' | 'pass';
   children: React.ReactNode;
 }) {
+  const toneClass =
+    tone === 'save'
+      ? 'hover:border-emerald-400/60 hover:shadow-emerald-500/30'
+      : tone === 'pass'
+        ? 'hover:border-rose-400/60 hover:shadow-rose-500/30'
+        : 'hover:border-white/40';
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-zinc-900/90 text-white shadow-lg backdrop-blur transition-transform active:scale-95 ${
-        active ? 'border-red-500/50 bg-red-950/40' : ''
+      className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-zinc-900/80 text-white shadow-lg backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:bg-zinc-800/90 active:translate-y-0 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${toneClass} ${
+        active ? 'border-red-500/50 bg-red-950/50 shadow-red-500/30' : ''
       }`}
     >
       {children}
     </button>
+  );
+}
+
+function FactIcon({ kind }: { kind: 'bed' | 'bath' | 'type' | 'agency' }) {
+  const p = {
+    width: 12,
+    height: 12,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true
+  };
+  if (kind === 'bed')
+    return (
+      <svg {...p}>
+        <path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 14h18M7 9V6h4v3M3 18v2M21 18v2" />
+      </svg>
+    );
+  if (kind === 'bath')
+    return (
+      <svg {...p}>
+        <path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3ZM6 12V5a2 2 0 0 1 3.5-1.3M7 19l-1 2M17 19l1 2" />
+      </svg>
+    );
+  if (kind === 'agency')
+    return (
+      <svg {...p}>
+        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  return (
+    <svg {...p}>
+      <path d="M3 11 12 4l9 7M5 10v10h14V10" />
+    </svg>
+  );
+}
+
+/** Glass chips under the title: what the home is and who lists it, at a glance. */
+function CardFactRow({ listing, agency }: { listing: Listing; agency: string | null }) {
+  const facts = cardFacts(listing);
+  if (facts.length === 0 && !agency) return null;
+  const chip =
+    'inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white/95 ring-1 ring-inset ring-white/15 backdrop-blur-sm';
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {facts.map((f) => (
+        <span key={f.kind} className={chip}>
+          <FactIcon kind={f.kind} />
+          {f.label}
+        </span>
+      ))}
+      {agency && (
+        <span className={`${chip} max-w-[180px] bg-emerald-500/20 text-emerald-100 ring-emerald-300/25`}>
+          <FactIcon kind="agency" />
+          <span className="truncate">{agency}</span>
+        </span>
+      )}
+    </div>
   );
 }
 

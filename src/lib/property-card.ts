@@ -193,6 +193,27 @@ export function statusLabel(l: Listing, now: Date = new Date()): string {
     : `Available ${formatAvailabilityDate(l, d)}`;
 }
 
+/** The listing's lead photo: never the floorplan. */
+export function heroPhotoOf(l: Listing): string | null {
+  return (
+    [l.photo_url, l.featured_image_url, ...(l.photos ?? []).map((p) => p.url)].find(
+      (u) => u && u !== l.floor_plan_url
+    ) ?? null
+  );
+}
+
+/** Short facts for the card face: rooms, baths and the kind of home. */
+export function cardFacts(l: Listing): { kind: 'bed' | 'bath' | 'type'; label: string }[] {
+  const facts: { kind: 'bed' | 'bath' | 'type'; label: string }[] = [];
+  if (l.bedrooms != null) facts.push({ kind: 'bed', label: l.bedrooms === 0 ? 'Studio' : `${l.bedrooms} bed` });
+  if (l.bathrooms != null && l.bathrooms > 0) facts.push({ kind: 'bath', label: `${l.bathrooms} bath` });
+  const type = String(l.property_type ?? '').replace(/_/g, ' ').trim();
+  if (type && !(type === 'studio' && l.bedrooms === 0)) {
+    facts.push({ kind: 'type', label: type.charAt(0).toUpperCase() + type.slice(1) });
+  }
+  return facts;
+}
+
 const SERVICE_LABELS: Record<string, string> = {
   long_term: 'Long-term let',
   short_term: 'Short let',
