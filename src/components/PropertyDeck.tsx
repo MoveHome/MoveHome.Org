@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import type { Listing } from '@/lib/types';
 import PropertyCard from './PropertyCard';
 import ThemeToggle from './ThemeToggle';
@@ -15,6 +16,7 @@ import {
   catalogCities,
   countryOf,
   feedOf,
+  heroPhotoOf,
   locationsOf,
   priceGbp,
   priceMyr,
@@ -23,6 +25,8 @@ import {
   ttsLocaleOf,
   type AppLang,
   type ContactChannel,
+  isActivatable,
+  isTextEntry,
   type Feed
 } from '@/lib/property-card';
 
@@ -148,6 +152,8 @@ export default function PropertyDeck({
   const [modalLocPicking, setModalLocPicking] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(filterRef, filterOpen);
   const [drawer, setDrawer] = useState(false);
   const [tab, setTab] = useState<Tab>('explore');
   const [saved, setSaved] = useState<string[]>([]);
@@ -385,21 +391,35 @@ export default function PropertyDeck({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (drawer || filterOpen || menuOpen || viewerOpen) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (isTextEntry(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowUp') {
         e.preventDefault();
         go(-1);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         go(1);
-      } else if (e.key === 'i' || e.key === 'Enter') {
+      } else if ((e.key === 'i' || e.key === 'Enter') && current && !isActivatable(e.target)) {
+        // Enter on a focused button is that button's own click; it must not
+        // also open the drawer behind it.
         setDrawer(true);
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [drawer, filterOpen, menuOpen, viewerOpen, safeIndex, stream.length]);
+  }, [drawer, filterOpen, menuOpen, viewerOpen, safeIndex, stream.length, current]);
+
+  // Escape closes the deck's own overlays, menu first as it sits on top. The
+  // card handles its drawer, sheets and viewer once these are shut.
+  useEffect(() => {
+    if (!menuOpen && !filterOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      if (menuOpen) setMenuOpen(false);
+      else setFilterOpen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen, filterOpen]);
 
   // A feed with no listings at all is a supply gap, not a filter problem:
   // say so, and point at a feed that has homes in it.
@@ -454,13 +474,27 @@ export default function PropertyDeck({
   const budgets = country === 'TH' ? BUDGETS_THB : country === 'MY' ? BUDGETS_MYR : BUDGETS_GBP;
 
   return (
-    <div className="flex h-[100dvh] w-full flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="relative flex h-[100dvh] w-full flex-col bg-[var(--bg)] text-[var(--text)]">
+      {/* Ambient backdrop: the current home's photo, blurred, fills the empty
+          space beside the card on wider screens. Keyed so each home fades in. */}
+      {current && heroPhotoOf(current) && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden md:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={current.raia_id}
+            src={heroPhotoOf(current) as string}
+            alt=""
+            className="mh-backdrop absolute inset-0 h-full w-full scale-125 object-cover blur-3xl saturate-150"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_10%,var(--bg)_88%)]" />
+        </div>
+      )}
       {/* Top bar */}
       <header className="relative z-30 shrink-0 border-b border-[var(--border)] bg-[var(--bg-elev)] px-3 pb-2 pt-3">
         {/* Desktop nav (≥768px): hamburger + Home · Agents · Charter · Terms + feed + Filter */}
         <div className="mx-auto hidden md:flex w-full max-w-[680px] items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} />
+            <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} onClose={() => setMenuOpen(false)} />
             <div className="flex items-center gap-4 text-sm font-semibold text-[var(--text-dim)]">
               <a href="https://movehome.org/" className="hover:text-emerald-500 transition-colors">Home</a>
               <a href="https://movehome.org/registry" className="hover:text-emerald-500 transition-colors">Agents</a>
@@ -494,7 +528,7 @@ export default function PropertyDeck({
 
         {/* Mobile nav (<768px): hamburger + feed + filter */}
         <div className="mx-auto flex md:hidden w-full max-w-[420px] items-center justify-between gap-2 relative">
-          <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} />
+          <NavMenu open={menuOpen} onToggle={() => setMenuOpen((v) => !v)} onClose={() => setMenuOpen(false)} />
 
           <FeedTabs feed={feed} onChange={pickFeed} />
 
@@ -537,7 +571,7 @@ export default function PropertyDeck({
       </header>
 
       {/* Deck viewport: full height on mobile, 375–420px card column on desktop */}
-      <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col px-3 pb-2 pt-1 min-h-0">
+      <main className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col px-3 pb-2 pt-1 min-h-0">
         <div className="relative flex-1 min-h-0">
           {/* Peeking Next Property Card (Deck Stack Depth) */}
           {nextListing && (
@@ -649,9 +683,24 @@ export default function PropertyDeck({
               </a>
             </section>
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 rounded-[26px] border border-dashed border-[var(--border)] p-8 text-center">
-              <p className="text-sm font-semibold">{emptyCopy[0]}</p>
-              <p className="text-xs text-[var(--text-faint)]">{emptyCopy[1]}</p>
+            <div className="mh-rise flex h-full flex-col items-center justify-center gap-2 rounded-[26px] border border-[var(--border)] bg-[var(--bg-card)] p-8 text-center shadow-xl backdrop-blur">
+              <span className="mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/20">
+                {tab === 'saved' ? <HeartNavIcon active={false} /> : tab === 'viewings' ? <CalendarIcon /> : <PlayCircleIcon />}
+              </span>
+              <p className="text-base font-bold [text-wrap:balance]">{emptyCopy[0]}</p>
+              <p className="max-w-[260px] text-xs text-[var(--text-dim)] [text-wrap:pretty]">{emptyCopy[1]}</p>
+              {(tab === 'saved' || tab === 'viewings') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('explore');
+                    setIndex(0);
+                  }}
+                  className="mt-3 rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-[transform,background-color] duration-150 hover:bg-emerald-500 active:scale-[0.96]"
+                >
+                  Browse homes
+                </button>
+              )}
               {tab === 'explore' && feedCounts[feed] === 0 && fallbackFeed && (
                 <button
                   type="button"
@@ -664,7 +713,8 @@ export default function PropertyDeck({
             </div>
           )}
 
-          {/* Desktop prev/next rail, outside the card */}
+          {/* Desktop prev/next rail, outside the card; only beside a card. */}
+          {current && (
           <div className="pointer-events-none absolute -right-14 inset-y-0 hidden flex-col items-center justify-center gap-3 md:flex">
             <button
               type="button"
@@ -683,11 +733,12 @@ export default function PropertyDeck({
               <ChevronIcon />
             </button>
           </div>
+          )}
         </div>
       </main>
 
       {/* Bottom navigation */}
-      <nav data-bottom-nav className="shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
+      <nav data-bottom-nav className="relative z-10 shrink-0 border-t border-[var(--border)] bg-[var(--bg-elev)]">
         <div className="mx-auto grid w-full max-w-[420px] grid-cols-4 py-2 text-[10px] font-semibold">
           <button
             type="button"
@@ -695,11 +746,11 @@ export default function PropertyDeck({
               setTab('explore');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'explore' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'explore' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <PlayCircleIcon />
+            <NavPill on={tab === 'explore'}><PlayCircleIcon /></NavPill>
             Reels
           </button>
           <button
@@ -708,17 +759,17 @@ export default function PropertyDeck({
               setTab('saved');
               setIndex(0);
             }}
-            className={`relative flex flex-col items-center gap-1 ${
-              tab === 'saved' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`relative flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'saved' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <HeartNavIcon active={tab === 'saved'} />
+            <NavPill on={tab === 'saved'}><HeartNavIcon active={tab === 'saved'} /></NavPill>
             <div className="flex flex-col items-center">
               <span>Saved</span>
               <span className="text-[9px] font-normal text-[var(--text-faint)] -mt-0.5">Saved on this device</span>
             </div>
             {saved.length > 0 && (
-              <span className="absolute left-1/2 top-0 ml-2.5 rounded-full bg-red-500 px-1.5 text-[9px] leading-4 text-white">
+              <span className="absolute left-1/2 top-0 ml-3 rounded-full bg-red-500 px-1.5 text-[9px] font-bold leading-4 tabular-nums text-white shadow-sm ring-2 ring-[var(--bg-elev)]">
                 {saved.length}
               </span>
             )}
@@ -729,11 +780,11 @@ export default function PropertyDeck({
               setTab('viewings');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'viewings' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'viewings' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <CalendarIcon />
+            <NavPill on={tab === 'viewings'}><CalendarIcon /></NavPill>
             Viewings
           </button>
           <button
@@ -742,11 +793,11 @@ export default function PropertyDeck({
               setTab('agents');
               setIndex(0);
             }}
-            className={`flex flex-col items-center gap-1 ${
-              tab === 'agents' ? 'text-emerald-500' : 'text-[var(--text-faint)]'
+            className={`flex flex-col items-center gap-1 transition-colors duration-150 ${
+              tab === 'agents' ? 'text-emerald-500' : 'text-[var(--text-faint)] hover:text-[var(--text-dim)]'
             }`}
           >
-            <ShieldIcon />
+            <NavPill on={tab === 'agents'}><ShieldIcon /></NavPill>
             Agents
           </button>
         </div>
@@ -755,6 +806,7 @@ export default function PropertyDeck({
       {/* Filter preferences sheet */}
       {filterOpen && (
         <div
+          ref={filterRef}
           role="dialog"
           aria-modal="true"
           aria-label="Filter preferences"
@@ -1026,6 +1078,19 @@ function PillRow({
 
 // ── Icons ─────────────────────────────────────────────────────────────────
 
+/** Bottom-nav icon with a soft pill behind it when its tab is active. */
+function NavPill({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200 ${
+        on ? 'bg-emerald-500/15' : 'bg-transparent'
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
 function svgProps(size = 20) {
   return {
     width: size,
@@ -1051,9 +1116,23 @@ function MenuIcon() {
 
 // Hamburger + dropdown, rendered in both the mobile and desktop nav bars so
 // Home (About) / Terms / Privacy / Connect stay reachable at every width.
-function NavMenu({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+function NavMenu({ open, onToggle, onClose }: { open: boolean; onToggle: () => void; onClose: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // A dropdown closes when the user clicks or taps anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: PointerEvent) {
+      const root = rootRef.current;
+      // The deck renders a desktop and a mobile copy; the hidden one
+      // (display:none, no client rects) must not close the visible one.
+      if (!root || root.getClientRects().length === 0) return;
+      if (!root.contains(e.target as Node)) onClose();
+    }
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [open, onClose]);
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         onClick={onToggle}

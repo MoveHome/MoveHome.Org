@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Listing } from '@/lib/types';
 import { getEstateAgentProfile } from '@/lib/agent-directory';
 import { classifyGesture } from '@/lib/gesture';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import DescriptionToggleButton from './DescriptionToggleButton';
 import EstateAgentCardModal from './EstateAgentCardModal';
 import CrmRefPill from './CrmRefPill';
@@ -15,9 +16,14 @@ import { getCrmRef } from '@/lib/agent-routing';
 import {
   buildPropertyDescriptionWithCta,
   availabilityOf,
+  cardFacts,
+  heroPhotoOf,
   mediaSlidesOf,
   priceLabel,
+  isTextEntry,
   resolvedSuburbOf,
+  shortRef,
+  serviceLabel,
   specGroups,
   statusLabel,
   titleOf,
@@ -64,10 +70,7 @@ type Viewer = { kind: 'tour360' | 'youtube'; url: string };
 const SILENT_WAV =
   'data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA';
 
-const heroPhoto = (l: Listing) =>
-  [l.photo_url, l.featured_image_url, ...l.photos.map((p) => p.url)].find(
-    (u) => u && u !== l.floor_plan_url
-  ) ?? null;
+const heroPhoto = heroPhotoOf;
 
 function areaOf(l: Listing): string {
   return [resolvedSuburbOf(l), l.postcode_district ?? l.postcode_full].filter(Boolean).join(', ') || 'the area';
@@ -139,8 +142,7 @@ export default function PropertyCard({
   useEffect(() => {
     if (drawer || !keysEnabled || agentModalOpen || viewer) return;
     function onKey(e: KeyboardEvent) {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (isTextEntry(e.target)) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         next();
@@ -153,15 +155,22 @@ export default function PropertyCard({
     return () => window.removeEventListener('keydown', onKey);
   }, [drawer, keysEnabled, slides.length, agentModalOpen, viewer]);
 
-  // Escape is the keyboard exit from the immersive 360/YouTube viewer.
+  // Escape closes the top layer only: viewer, then agent card, then the
+  // viewing sheet, then the details drawer. The deck's menu and filter sheet
+  // sit above the card, so while they are open (keysEnabled false) the deck
+  // owns Escape; the viewer reports itself through onViewerChange.
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer && !(keysEnabled && (agentModalOpen || sheet || drawer))) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') openViewer(null);
+      if (e.key !== 'Escape') return;
+      if (viewer) openViewer(null);
+      else if (agentModalOpen) setAgentModalOpen(false);
+      else if (sheet) setSheet(false);
+      else if (drawer) onDrawerChange(false);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewer]);
+  }, [viewer, keysEnabled, agentModalOpen, sheet, drawer, onDrawerChange]);
 
   // Nothing keeps talking after the card leaves: abort the fetch, kill the audio and drop browser voice.
   const stopNarration = useCallback(() => {
@@ -438,7 +447,9 @@ export default function PropertyCard({
   return (
     <article
       style={{ transform: cardTransform, transition: cardTransition }}
-      className={`relative h-full w-full select-none overflow-hidden rounded-[26px] bg-[var(--bg-card)] text-[var(--text)] shadow-2xl ${
+      className={`relative h-full w-full select-none overflow-hidden rounded-[26px] bg-[var(--bg-card)] text-[var(--text)] shadow-2xl ring-1 ring-[var(--border)] ${
+        keysEnabled ? 'mh-card-in' : ''
+      } ${
         showSaveBadge ? 'ring-4 ring-emerald-500/80 shadow-emerald-500/20' : ''
       } ${showPassBadge ? 'ring-4 ring-rose-500/80 shadow-rose-500/20' : ''}`}
     >
@@ -588,17 +599,18 @@ export default function PropertyCard({
         )}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-4 pt-28">
-        <div className="mt-2 text-[26px] font-extrabold leading-none tracking-tight text-white">
+        <div className="mt-2 text-[28px] font-extrabold leading-none tracking-tight tabular-nums text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.45)]">
           {priceLabel(listing)}
         </div>
-        <div className="mt-1 text-sm font-semibold text-zinc-200">{titleOf(listing)}</div>
+        <div className="mt-1.5 text-sm font-semibold text-zinc-100 [text-wrap:balance]">{titleOf(listing)}</div>
+        <CardFactRow listing={listing} agency={agentProfile?.name ?? null} />
 
         {/* 5 standard action circles */}
         <div className="pointer-events-auto mt-4 flex items-center justify-center gap-3">
           <Action label="Undo" onClick={onUndo} size={44}>
             <UndoIcon />
           </Action>
-          <Action label="Pass" onClick={handlePassAction} size={56}>
+          <Action label="Pass" onClick={handlePassAction} size={56} tone="pass">
             <PassIcon />
           </Action>
           <Action
@@ -618,8 +630,12 @@ export default function PropertyCard({
             onClick={handleSaveAction}
             size={56}
             active={saved}
+            tone="save"
           >
-            <HeartIcon filled={saved} />
+            {/* Keyed so the pop replays each time the heart fills. */}
+            <span key={saved ? 'on' : 'off'} className={saved ? 'mh-pop' : 'inline-flex'}>
+              <HeartIcon filled={saved} />
+            </span>
           </Action>
           <Action label="Book Viewing" onClick={() => setSheet(true)} size={44}>
             <PlaneIcon />
@@ -632,7 +648,7 @@ export default function PropertyCard({
       {/* ── State 2: expanded description drawer ─────────────────────── */}
       {drawer && (
         <div className="absolute inset-0 z-30 flex flex-col overflow-y-auto bg-[var(--bg)] text-[var(--text)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-[var(--bg)]/95 px-4 py-3 backdrop-blur">
+          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 shadow-sm">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">
                 {priceLabel(listing)} · {titleOf(listing)}
@@ -739,7 +755,7 @@ export default function PropertyCard({
 
             <Card title="Lease &amp; Availability">
               <div className="flex flex-wrap gap-1.5">
-                <Chip>{listing.service_type.replace(/_/g, ' ')}</Chip>
+                <Chip>{serviceLabel(listing)}</Chip>
                 <Chip>{statusLabel(listing)}</Chip>
                 {specGroups(listing).map((s) => (
                   <Chip key={s}>{s}</Chip>
@@ -769,11 +785,7 @@ export default function PropertyCard({
             </Card>
 
             {/* Ref pill positioned immediately BEFORE Similar Properties */}
-            <div className="flex items-center gap-2 py-1">
-              <span className="text-xs text-[var(--text-dim)] font-mono">
-                Ref: {listing.external_id ?? getCrmRef(listing)}
-              </span>
-            </div>
+            <ListingRef id={listing.external_id ?? getCrmRef(listing)} />
 
             {similar.length > 0 && (
               <Card title={similarNearby ? 'Similar Properties Nearby' : 'Similar Properties'}>
@@ -907,6 +919,40 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The agency's own reference for the listing. Long CRM ids (UUIDs) are shown
+ * shortened; the button copies the full value to quote to the agency.
+ */
+function ListingRef({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+  const short = shortRef(id);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: the full id stays readable in the title.
+    }
+  }
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <button
+        type="button"
+        onClick={copy}
+        title={`Agency reference ${id}. Click to copy.`}
+        aria-label={`Copy agency reference ${id}`}
+        className="rounded-md text-xs font-mono text-[var(--text-dim)] hover:text-[var(--text)]"
+      >
+        Ref: {short}
+        <span className="ml-1.5 font-sans font-semibold text-[var(--accent-text)]">
+          {copied ? '✓ Copied' : 'Copy'}
+        </span>
+      </button>
+    </div>
+  );
+}
+
 function RefPill({ id }: { id: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-400">
@@ -921,26 +967,96 @@ function Action({
   onClick,
   size,
   active = false,
+  tone,
   children
 }: {
   label: string;
   onClick: () => void;
   size: number;
   active?: boolean;
+  tone?: 'save' | 'pass';
   children: React.ReactNode;
 }) {
+  const toneClass =
+    tone === 'save'
+      ? 'hover:border-emerald-400/60 hover:shadow-emerald-500/30'
+      : tone === 'pass'
+        ? 'hover:border-rose-400/60 hover:shadow-rose-500/30'
+        : 'hover:border-white/40';
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-zinc-900/90 text-white shadow-lg backdrop-blur transition-transform active:scale-95 ${
-        active ? 'border-red-500/50 bg-red-950/40' : ''
+      className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-zinc-900/80 text-white shadow-lg backdrop-blur-md transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:bg-zinc-800/90 active:translate-y-0 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${toneClass} ${
+        active ? 'border-red-500/50 bg-red-950/50 shadow-red-500/30' : ''
       }`}
     >
       {children}
     </button>
+  );
+}
+
+function FactIcon({ kind }: { kind: 'bed' | 'bath' | 'type' | 'agency' }) {
+  const p = {
+    width: 12,
+    height: 12,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true
+  };
+  if (kind === 'bed')
+    return (
+      <svg {...p}>
+        <path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 14h18M7 9V6h4v3M3 18v2M21 18v2" />
+      </svg>
+    );
+  if (kind === 'bath')
+    return (
+      <svg {...p}>
+        <path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3ZM6 12V5a2 2 0 0 1 3.5-1.3M7 19l-1 2M17 19l1 2" />
+      </svg>
+    );
+  if (kind === 'agency')
+    return (
+      <svg {...p}>
+        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  return (
+    <svg {...p}>
+      <path d="M3 11 12 4l9 7M5 10v10h14V10" />
+    </svg>
+  );
+}
+
+/** Glass chips under the title: what the home is and who lists it, at a glance. */
+function CardFactRow({ listing, agency }: { listing: Listing; agency: string | null }) {
+  const facts = cardFacts(listing);
+  if (facts.length === 0 && !agency) return null;
+  const chip =
+    'inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white/95 ring-1 ring-inset ring-white/15 backdrop-blur-sm';
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {facts.map((f) => (
+        <span key={f.kind} className={chip}>
+          <FactIcon kind={f.kind} />
+          {f.label}
+        </span>
+      ))}
+      {agency && (
+        <span className={`${chip} max-w-[180px] bg-emerald-500/20 text-emerald-100 ring-emerald-300/25`}>
+          <FactIcon kind="agency" />
+          <span className="truncate">{agency}</span>
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -1012,6 +1128,8 @@ function ViewingSheet({
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, true);
 
   const slots = viewingSlots();
 
@@ -1059,6 +1177,10 @@ function ViewingSheet({
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Book a viewing"
         className="w-full rounded-t-3xl border-t border-[var(--border-bright)] bg-[var(--bg-card)] p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -1070,6 +1192,7 @@ function ViewingSheet({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="rounded-full p-1 text-[var(--text-dim)] hover:text-[var(--text)]"
           >
             ✕

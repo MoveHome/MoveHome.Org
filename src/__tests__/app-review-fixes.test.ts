@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Listing } from '../lib/types';
 import {
   buildPropertyDescriptionWithCta,
+  cardFacts,
+  heroPhotoOf,
   featureLabel,
+  isActivatable,
+  isTextEntry,
+  serviceLabel,
+  shortRef,
   similarListings
 } from '../lib/property-card';
 import {
@@ -146,5 +152,58 @@ describe('details card: features and similar listings', () => {
     const { listings, nearby } = similarListings(bow, pool);
     expect(nearby).toBe(false);
     expect(listings.map((l) => l.raia_id)).toEqual(['far-close', 'far-cheap']);
+  });
+});
+
+describe('details card: deal type and keyboard targets', () => {
+  it('writes the deal type in words, not the DB code', () => {
+    expect(serviceLabel(listing({ service_type: 'long_term' }))).toBe('Long-term let');
+    expect(serviceLabel(listing({ service_type: 'short_term' }))).toBe('Short let');
+    expect(serviceLabel(listing({ service_type: 'sale' }))).toBe('For sale');
+  });
+
+  // Minimal stand-ins: the helpers only read tagName, role and isContentEditable.
+  const el = (tagName: string, role: string | null = null, isContentEditable = false) =>
+    ({ tagName, isContentEditable, getAttribute: (n: string) => (n === 'role' ? role : null) }) as unknown as EventTarget;
+
+  it('leaves typing targets alone', () => {
+    for (const t of ['INPUT', 'TEXTAREA', 'SELECT']) expect(isTextEntry(el(t))).toBe(true);
+    expect(isTextEntry(el('DIV', null, true))).toBe(true);
+    expect(isTextEntry(el('BUTTON'))).toBe(false);
+    expect(isTextEntry(null)).toBe(false);
+  });
+
+  it('treats focused buttons and links as owning Enter (Enter on Save must not open the drawer)', () => {
+    expect(isActivatable(el('BUTTON'))).toBe(true);
+    expect(isActivatable(el('A'))).toBe(true);
+    expect(isActivatable(el('DIV', 'button'))).toBe(true);
+    expect(isActivatable(el('INPUT'))).toBe(true);
+    expect(isActivatable(el('BODY'))).toBe(false);
+    expect(isActivatable(el('DIV'))).toBe(false);
+  });
+});
+
+describe('details card: agency reference', () => {
+  it('shortens a CRM UUID but keeps short refs whole', () => {
+    expect(shortRef('64cd576e-6cf8-47cc-a7d5-00d4d3da401b')).toBe('64CD576E…');
+    expect(shortRef('RLF-1234')).toBe('RLF-1234');
+  });
+});
+
+describe('card face: facts and hero photo', () => {
+  it('lists beds, baths and type, and calls zero bedrooms a studio', () => {
+    expect(cardFacts(listing({ bedrooms: 2, bathrooms: 1, property_type: 'flat' })).map((f) => f.label)).toEqual([
+      '2 bed',
+      '1 bath',
+      'Flat'
+    ]);
+    expect(cardFacts(listing({ bedrooms: 0, bathrooms: null, property_type: 'studio' })).map((f) => f.label)).toEqual([
+      'Studio'
+    ]);
+  });
+
+  it('never uses the floorplan as the hero photo', () => {
+    const l = listing({ photo_url: null, featured_image_url: null, floor_plan_url: 'fp.png', photos: [{ url: 'fp.png' }, { url: 'a.jpg' }] } as Partial<Listing>);
+    expect(heroPhotoOf(l)).toBe('a.jpg');
   });
 });
