@@ -205,6 +205,12 @@ export function serviceLabel(l: Pick<Listing, 'service_type'>): string {
   return SERVICE_LABELS[code] ?? code.replace(/_/g, ' ');
 }
 
+/** A display form of a long agency reference: UUIDs cut to their first block. */
+export function shortRef(id: string): string {
+  const v = id.trim();
+  return v.length > 14 ? `${v.slice(0, 8).toUpperCase()}…` : v;
+}
+
 /** A field the user is typing in: every deck key belongs to it. */
 export function isTextEntry(el: EventTarget | null): boolean {
   if (!el || typeof (el as HTMLElement).tagName !== 'string') return false;

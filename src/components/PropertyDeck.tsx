@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from 'next-themes';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import type { Listing } from '@/lib/types';
 import PropertyCard from './PropertyCard';
 import ThemeToggle from './ThemeToggle';
@@ -150,6 +151,8 @@ export default function PropertyDeck({
   const [modalLocPicking, setModalLocPicking] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(filterRef, filterOpen);
   const [drawer, setDrawer] = useState(false);
   const [tab, setTab] = useState<Tab>('explore');
   const [saved, setSaved] = useState<string[]>([]);
@@ -773,6 +776,7 @@ export default function PropertyDeck({
       {/* Filter preferences sheet */}
       {filterOpen && (
         <div
+          ref={filterRef}
           role="dialog"
           aria-modal="true"
           aria-label="Filter preferences"

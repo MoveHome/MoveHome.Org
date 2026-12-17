@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Listing } from '@/lib/types';
 import { getEstateAgentProfile } from '@/lib/agent-directory';
 import { classifyGesture } from '@/lib/gesture';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import DescriptionToggleButton from './DescriptionToggleButton';
 import EstateAgentCardModal from './EstateAgentCardModal';
 import CrmRefPill from './CrmRefPill';
@@ -19,6 +20,7 @@ import {
   priceLabel,
   isTextEntry,
   resolvedSuburbOf,
+  shortRef,
   serviceLabel,
   specGroups,
   statusLabel,
@@ -777,11 +779,7 @@ export default function PropertyCard({
             </Card>
 
             {/* Ref pill positioned immediately BEFORE Similar Properties */}
-            <div className="flex items-center gap-2 py-1">
-              <span className="text-xs text-[var(--text-dim)] font-mono">
-                Ref: {listing.external_id ?? getCrmRef(listing)}
-              </span>
-            </div>
+            <ListingRef id={listing.external_id ?? getCrmRef(listing)} />
 
             {similar.length > 0 && (
               <Card title={similarNearby ? 'Similar Properties Nearby' : 'Similar Properties'}>
@@ -915,6 +913,40 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * The agency's own reference for the listing. Long CRM ids (UUIDs) are shown
+ * shortened; the button copies the full value to quote to the agency.
+ */
+function ListingRef({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+  const short = shortRef(id);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: the full id stays readable in the title.
+    }
+  }
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <button
+        type="button"
+        onClick={copy}
+        title={`Agency reference ${id}. Click to copy.`}
+        aria-label={`Copy agency reference ${id}`}
+        className="rounded-md text-xs font-mono text-[var(--text-dim)] hover:text-[var(--text)]"
+      >
+        Ref: {short}
+        <span className="ml-1.5 font-sans font-semibold text-[var(--accent-text)]">
+          {copied ? '✓ Copied' : 'Copy'}
+        </span>
+      </button>
+    </div>
+  );
+}
+
 function RefPill({ id }: { id: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-400">
@@ -1020,6 +1052,8 @@ function ViewingSheet({
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, true);
 
   const slots = viewingSlots();
 
@@ -1067,6 +1101,7 @@ function ViewingSheet({
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Book a viewing"

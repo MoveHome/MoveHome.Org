@@ -6,6 +6,7 @@ import {
   isActivatable,
   isTextEntry,
   serviceLabel,
+  shortRef,
   similarListings
 } from '../lib/property-card';
 import {
@@ -177,5 +178,12 @@ describe('details card: deal type and keyboard targets', () => {
     expect(isActivatable(el('INPUT'))).toBe(true);
     expect(isActivatable(el('BODY'))).toBe(false);
     expect(isActivatable(el('DIV'))).toBe(false);
+  });
+});
+
+describe('details card: agency reference', () => {
+  it('shortens a CRM UUID but keeps short refs whole', () => {
+    expect(shortRef('64cd576e-6cf8-47cc-a7d5-00d4d3da401b')).toBe('64CD576E…');
+    expect(shortRef('RLF-1234')).toBe('RLF-1234');
   });
 });

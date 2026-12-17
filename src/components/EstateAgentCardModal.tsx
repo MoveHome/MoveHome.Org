@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 import Link from 'next/link';
 import { getEstateAgentProfile, EstateAgentProfile } from '@/lib/agent-directory';
 
@@ -18,6 +19,8 @@ export default function EstateAgentCardModal({ agentId, open, onClose, onFilterB
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open && !!profile);
 
   if (!open || !profile) return null;
 
@@ -61,6 +64,8 @@ export default function EstateAgentCardModal({ agentId, open, onClose, onFilterB
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${profile.name} agency card`}
