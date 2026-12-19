@@ -658,6 +658,25 @@ async function crawlAgent(agent) {
 
 // ─── Main ──────────────────────────────────────────────────────────────────
 
+/**
+ * Agents to crawl this run. Synthetic test agents (reserved example hosts) are never
+ * crawled, so they are left out of the candidates entirely. Counting them made every
+ * run that picked only them report "failure": they can never be "ok", and their
+ * last_crawled_at is never refreshed, so they stay stale on every run.
+ */
+function selectCandidates(agents, { all = false } = {}) {
+  const synthetic = agents.filter((a) => isReservedTestHost(a.agent_card_url));
+  const real = agents.filter((a) => !isReservedTestHost(a.agent_card_url));
+  return { candidates: all ? real : real.filter(isStale), synthetic };
+}
+
+/** success when every candidate is ok (or there were none), partial when some, failure when none. */
+function crawlStatus(candidateCount, oks) {
+  if (candidateCount === 0) return "success";
+  if (oks === 0) return "failure";
+  return oks < candidateCount ? "partial" : "success";
+}
+
 async function main() {
   const startedAt = Date.now();
   info(`raia-protocol-crawl ${DRY_RUN ? "(dry-run)" : "(write)"}` +
@@ -680,7 +699,10 @@ async function main() {
     return 0;
   }
 
-  const candidates = (FORCE || VALIDATE_CARDS) ? agents : agents.filter(isStale);
+  const { candidates, synthetic } = selectCandidates(agents, { all: FORCE || VALIDATE_CARDS });
+  for (const agent of synthetic) {
+    warn(`skipping synthetic test agent ${agent.agent_id} (${agent.agent_card_url})`);
+  }
   info(`crawling ${candidates.length} of ${agents.length} agent(s)` +
        (candidates.length < agents.length ? " (rest within freshness window)" : ""));
 
@@ -697,10 +719,6 @@ async function main() {
   };
 
   for (const agent of candidates) {
-    if (isReservedTestHost(agent.agent_card_url)) {
-      warn(`skipping synthetic test agent ${agent.agent_id} (${agent.agent_card_url})`);
-      continue;
-    }
     info(`-- ${agent.agent_id} (${agent.agent_card_url})`);
     let summary;
     try {
@@ -731,11 +749,7 @@ async function main() {
     });
   }
 
-  let pipelineStatus = "success";
-  const oks = rollup.agents_ok;
-  const failed = candidates.length - oks;
-  if (failed > 0 && oks > 0) pipelineStatus = "partial";
-  if (oks === 0 && candidates.length > 0) pipelineStatus = "failure";
+  const pipelineStatus = crawlStatus(candidates.length, rollup.agents_ok);
 
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   info(`done in ${elapsed}s — ${pipelineStatus} ` +
@@ -749,7 +763,7 @@ async function main() {
   return 0;
 }
 
-module.exports = { buildSearchRequest, extractItems, collectSearchPages, isJsonRpcCard, jsonRpcEndpoint, validateAgentCard, upsertListing, setClient, crawlAgent, setFetch, isReservedTestHost };
+module.exports = { buildSearchRequest, extractItems, collectSearchPages, isJsonRpcCard, jsonRpcEndpoint, validateAgentCard, upsertListing, setClient, crawlAgent, setFetch, isReservedTestHost, selectCandidates, crawlStatus };
 
 if (require.main === module) {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
